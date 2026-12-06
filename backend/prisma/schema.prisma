@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  username     String     @unique
+  name         String
+  passwordHash String     @map("password_hash")
+  role         UserRole   @default(CUSTOMER)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
+
+  cartItems    CartItem[]
+  orders       Order[]
+
+  @@map("users")
+}
+
+model Product {
+  id          Int         @id @default(autoincrement())
+  name        String
+  nameSearch  String      @map("name_search")
+  description String
+  priceCents  Int         @map("price_cents")
+  imageKey    String      @map("image_key")
+  active      Boolean     @default(true)
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+
+  cartItems   CartItem[]
+  orderItems  OrderItem[]
+
+  @@index([active, nameSearch])
+  @@map("products")
+}
+
+model CartItem {
+  id        Int     @id @default(autoincrement())
+  userId    Int     @map("user_id")
+  productId Int     @map("product_id")
+  quantity  Int
+
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@unique([userId, productId])
+  @@map("cart_items")
+}
+
+model Order {
+  id                    Int         @id @default(autoincrement())
+  userId                Int         @map("user_id")
+  stripeSessionId       String?     @unique @map("stripe_session_id")
+  stripePaymentIntentId String?     @map("stripe_payment_intent_id")
+  status                OrderStatus @default(PENDING)
+  totalCents            Int         @map("total_cents")
+  currency              String      @default("usd")
+  createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz
+
+  user                  User        @relation(fields: [userId], references: [id])
+  items                 OrderItem[]
+
+  @@index([userId, status, createdAt(sort: Desc)])
+  @@map("orders")
+}
+
+model OrderItem {
+  id             Int     @id @default(autoincrement())
+  orderId        Int     @map("order_id")
+  productId      Int     @map("product_id")
+  productName    String  @map("product_name")
+  unitPriceCents Int     @map("unit_price_cents")
+  quantity       Int
+
+  order          Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product        Product @relation(fields: [productId], references: [id])
+
+  @@map("order_items")
+}
