@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
+import multer from 'multer';
 
 /**
  * Error de negocio controlado.
@@ -52,7 +53,25 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     }
   }
 
-  // 3. JSON malformado en el body del request
+  // 3. Errores de subida de archivos (multer)
+  if (err instanceof multer.MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(400).json({
+        error: {
+          code: 'IMAGE_TOO_LARGE',
+          message: 'La imagen no puede superar los 5 MB',
+        },
+      });
+    }
+    return res.status(400).json({
+      error: {
+        code: 'UPLOAD_ERROR',
+        message: 'Error al procesar el archivo subido',
+      },
+    });
+  }
+
+  // 4. JSON malformado en el body del request
   if (err instanceof SyntaxError && 'body' in err) {
     return res.status(400).json({
       error: {
@@ -62,7 +81,7 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     });
   }
 
-  // 4. Error inesperado: lo logueamos en el servidor sin exponer detalles internos al cliente
+  // 5. Error inesperado: lo logueamos en el servidor sin exponer detalles internos al cliente
   console.error('[Error inesperado]', err);
   return res.status(500).json({
     error: {

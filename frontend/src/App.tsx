@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { api, User } from './api';
+import { AdminProductsPage } from './pages/AdminProductsPage';
 import { LoginPage } from './pages/LoginPage';
 
 export function App() {
@@ -64,17 +65,7 @@ export function App() {
         <Routes>
           {user.role === 'ADMIN' ? (
             <>
-              <Route
-                path="/admin/products"
-                element={
-                  <div className="card">
-                    <h2>Panel de Administración</h2>
-                    <p className="muted">
-                      Sesión iniciada como administrador. En la Etapa 2 acá va el CRUD de productos.
-                    </p>
-                  </div>
-                }
-              />
+              <Route path="/admin/products" element={<AdminProductsPage />} />
               <Route path="*" element={<Navigate to="/admin/products" replace />} />
             </>
           ) : (

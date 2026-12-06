@@ -7,6 +7,21 @@ export interface User {
   role: UserRole;
 }
 
+export interface Product {
+  id: number;
+  name: string;
+  description: string;
+  priceCents: number;
+  imageUrl: string;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function formatUsd(cents: number): string {
+  return `$${(cents / 100).toFixed(2)} USD`;
+}
+
 interface ApiErrorResponse {
   error?: {
     code?: string;
@@ -57,5 +72,24 @@ export const api = {
   logout: () =>
     apiFetch<{ ok: boolean }>('/api/auth/logout', {
       method: 'POST',
+    }),
+
+  adminListProducts: () => apiFetch<{ products: Product[] }>('/api/admin/products'),
+
+  adminCreateProduct: (formData: FormData) =>
+    apiFetch<{ product: Product }>('/api/admin/products', {
+      method: 'POST',
+      body: formData,
+    }),
+
+  adminUpdateProduct: (id: number, formData: FormData) =>
+    apiFetch<{ product: Product }>(`/api/admin/products/${id}`, {
+      method: 'PUT',
+      body: formData,
+    }),
+
+  adminArchiveProduct: (id: number) =>
+    apiFetch<{ product: Product }>(`/api/admin/products/${id}`, {
+      method: 'DELETE',
     }),
 };

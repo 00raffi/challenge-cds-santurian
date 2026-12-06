@@ -1,7 +1,9 @@
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import { UPLOADS_DIR } from './lib/storage.js';
 import { authRouter } from './routes/auth.js';
+import { adminProductsRouter } from './routes/adminProducts.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.js';
 
 export function createApp() {
@@ -19,11 +21,15 @@ export function createApp() {
   app.use(cookieParser());
   app.use(express.json());
 
+  // Sirve las imágenes subidas en disco local (en Etapa 6 pasarán a MinIO/S3)
+  app.use('/uploads', express.static(UPLOADS_DIR));
+
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
   });
 
   app.use('/api/auth', authRouter);
+  app.use('/api/admin/products', adminProductsRouter);
 
   // Manejo uniforme de rutas inexistentes y errores (siempre al final)
   app.use(notFoundHandler);
