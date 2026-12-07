@@ -4,6 +4,14 @@
 
 ## Etapa 1 — Base del proyecto, PostgreSQL (Prisma) y Autenticación
 
+| | |
+|---|---|
+| **Objetivo** | Que un usuario pueda registrarse, iniciar y cerrar sesión, con la base de datos lista y el sitio bloqueado sin sesión. |
+| **Estado** | ✅ Completa (commit `93f419b`) |
+| **Depende de** | Nada (es la base). |
+| **Habilita** | Etapa 2: el panel admin necesita sesión y rol `ADMIN`. |
+| **Requisitos de la letra que cubre** | Registro, login, logout, roles `CUSTOMER`/`ADMIN`, base de datos persistente. |
+
 ### Qué se implementó
 
 1. **Infraestructura local y repositorio:**
@@ -28,10 +36,14 @@
    - `api.ts`: helper único `apiFetch` enviando `credentials: 'include'`.
    - `pages/LoginPage.tsx`: pantalla simple para iniciar sesión o registrarse.
    - `App.tsx` y `styles.css`: layout responsive mínimo, bloqueo total del sitio sin sesión y vistas iniciales separadas para `ADMIN` y `CUSTOMER`.
+5. **Tests automatizados (`backend/tests/` — Vitest + Supertest):**
+   - Configuración base (`vitest.config.ts`, `globalSetup.ts` con base aislada `ecommerce_test`, `helpers.ts`).
+   - `auth.test.ts` (5 tests): registro como `CUSTOMER` + cookie `httpOnly`, validación básica (password < 8 chars y `username` duplicado), login válido/inválido, `GET /api/auth/me` (`200` y `401`) y `logout`.
 
 ### Estado en que queda el proyecto
 
 - **Base de datos:** PostgreSQL levantado, 5 tablas creadas con la migración inicial y primer usuario `ADMIN` cargado por seed.
 - **Autenticación:** flujo completo verificado contra PostgreSQL (`401` sin cookie, login `ADMIN` con cookie `HttpOnly` + `SameSite=Lax`, `/me`, `logout`, rechazo de password < 8 y de `username` duplicado, registro `CUSTOMER` normalizando `username`).
+- **Tests automatizados (`npm test`):** `auth.test.ts` (5 tests) pasando contra `ecommerce_test`.
 - **Compilación:** `backend` (`tsc`) y `frontend` (`tsc --noEmit && vite build`) compilan sin errores ni advertencias.
 - **Pendiente para la Etapa 2:** gestión CRUD de productos por parte del `ADMIN` y subida/validación de imágenes desacoplada en `storage.ts`.
