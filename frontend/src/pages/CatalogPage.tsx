@@ -1,0 +1,153 @@
+import { FormEvent, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api, formatUsd, PaginatedProducts } from '../api';
+
+const PAGE_SIZE = 12;
+
+export function CatalogPage() {
+  const [searchInput, setSearchInput] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<PaginatedProducts | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError('');
+
+    api
+      .listProducts({ search: appliedSearch, page, pageSize: PAGE_SIZE })
+      .then((res) => {
+        if (!cancelled) setData(res);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'No se pudo cargar el catálogo');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [appliedSearch, page]);
+
+  function handleSearchSubmit(e: FormEvent) {
+    e.preventDefault();
+    setPage(1);
+    setAppliedSearch(searchInput.trim());
+  }
+
+  function handleClearSearch() {
+    setSearchInput('');
+    setAppliedSearch('');
+    setPage(1);
+  }
+
+  const items = data?.items ?? [];
+  const totalPages = data?.totalPages ?? 0;
+
+  return (
+    <div className="stack">
+      <section className="card">
+        <div className="row-between" style={{ marginBottom: '0.75rem' }}>
+          <h2 style={{ margin: 0 }}>Catálogo de Productos</h2>
+          {data && (
+            <span className="muted">
+              {data.total} {data.total === 1 ? 'producto' : 'productos'}
+            </span>
+          )}
+        </div>
+
+        <form className="search-bar" onSubmit={handleSearchSubmit}>
+          <input
+            type="search"
+            placeholder="Buscar productos por nombre..."
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            aria-label="Buscar productos por nombre"
+          />
+          <button type="submit" className="btn">
+            Buscar
+          </button>
+          {(appliedSearch || searchInput) && (
+            <button type="button" className="btn btn-secondary" onClick={handleClearSearch}>
+              Limpiar
+            </button>
+          )}
+        </form>
+      </section>
+
+      {error && <div className="error">{error}</div>}
+
+      {loading ? (
+        <div className="card">
+          <p className="muted" style={{ margin: 0 }}>
+            Cargando productos...
+          </p>
+        </div>
+      ) : items.length === 0 ? (
+        <div className="card">
+          <p className="muted" style={{ margin: 0 }}>
+            {appliedSearch
+              ? `No se encontraron productos para "${appliedSearch}".`
+              : 'Todavía no hay productos disponibles en el catálogo.'}
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="product-grid">
+            {items.map((product) => (
+              <article key={product.id} className="product-card">
+                <Link to={`/products/${product.id}`} className="product-card-media">
+                  <img className="product-card-img" src={product.imageUrl} alt={product.name} />
+                </Link>
+
+                <div className="product-card-body">
+                  <Link to={`/products/${product.id}`} className="product-card-title">
+                    {product.name}
+                  </Link>
+                  <p className="product-card-desc muted">{product.description}</p>
+                  <div className="row-between" style={{ marginTop: 'auto', paddingTop: '0.5rem' }}>
+                    <strong>{formatUsd(product.priceCents)}</strong>
+                    <Link to={`/products/${product.id}`} className="btn btn-secondary btn-sm">
+                      Ver detalle
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {totalPages > 1 && (
+            <nav className="pagination" aria-label="Paginación del catálogo">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                Anterior
+              </button>
+              <span className="muted">
+                Página {page} de {totalPages}
+              </span>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Siguiente
+              </button>
+            </nav>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

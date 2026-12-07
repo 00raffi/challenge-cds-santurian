@@ -18,6 +18,14 @@ export interface Product {
   updatedAt: string;
 }
 
+export interface PaginatedProducts {
+  items: Product[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+}
+
 export function formatUsd(cents: number): string {
   return `$${(cents / 100).toFixed(2)} USD`;
 }
@@ -73,6 +81,17 @@ export const api = {
     apiFetch<{ ok: boolean }>('/api/auth/logout', {
       method: 'POST',
     }),
+
+  listProducts: (params: { search?: string; page?: number; pageSize?: number } = {}) => {
+    const query = new URLSearchParams();
+    if (params.search?.trim()) query.set('search', params.search.trim());
+    if (params.page) query.set('page', String(params.page));
+    if (params.pageSize) query.set('pageSize', String(params.pageSize));
+    const qs = query.toString();
+    return apiFetch<PaginatedProducts>(`/api/products${qs ? `?${qs}` : ''}`);
+  },
+
+  getProduct: (id: number) => apiFetch<{ product: Product }>(`/api/products/${id}`),
 
   adminListProducts: () => apiFetch<{ products: Product[] }>('/api/admin/products'),
 

@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { api, User } from './api';
 import { AdminProductsPage } from './pages/AdminProductsPage';
+import { CatalogPage } from './pages/CatalogPage';
 import { LoginPage } from './pages/LoginPage';
+import { ProductDetailPage } from './pages/ProductDetailPage';
 
-export function App() {
+function AppShell() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
   // Al cargar la aplicación preguntamos al backend si existe una cookie de sesión activa
   useEffect(() => {
@@ -16,6 +19,11 @@ export function App() {
       .catch(() => setUser(null))
       .finally(() => setLoading(false));
   }, []);
+
+  function handleAuthSuccess(loggedUser: User) {
+    setUser(loggedUser);
+    navigate(loggedUser.role === 'ADMIN' ? '/admin/products' : '/', { replace: true });
+  }
 
   async function handleLogout() {
     await api.logout().catch(() => {});
@@ -32,24 +40,21 @@ export function App() {
 
   // Requisito: todo el sitio requiere iniciar sesión
   if (!user) {
-    return <LoginPage onAuthSuccess={setUser} />;
+    return <LoginPage onAuthSuccess={handleAuthSuccess} />;
   }
 
   const defaultRoute = user.role === 'ADMIN' ? '/admin/products' : '/';
 
   return (
-    <BrowserRouter>
+    <>
       <header className="navbar">
         <Link to={defaultRoute} className="navbar-brand">
           Tienda CDS
         </Link>
 
         <nav className="navbar-links">
-          {user.role === 'ADMIN' ? (
-            <Link to="/admin/products">Panel Admin</Link>
-          ) : (
-            <Link to="/">Catálogo</Link>
-          )}
+          {user.role === 'ADMIN' && <Link to="/admin/products">Panel Admin</Link>}
+          <Link to="/">Catálogo</Link>
 
           <span className="muted">
             {user.name} (@{user.username})
@@ -63,30 +68,22 @@ export function App() {
 
       <main className="container">
         <Routes>
-          {user.role === 'ADMIN' ? (
-            <>
-              <Route path="/admin/products" element={<AdminProductsPage />} />
-              <Route path="*" element={<Navigate to="/admin/products" replace />} />
-            </>
-          ) : (
-            <>
-              <Route
-                path="/"
-                element={
-                  <div className="card">
-                    <h2>Catálogo de Productos</h2>
-                    <p className="muted">
-                      Sesión iniciada como cliente. En las próximas etapas sumamos catálogo, carrito
-                      y pagos con Stripe.
-                    </p>
-                  </div>
-                }
-              />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </>
+          <Route path="/" element={<CatalogPage />} />
+          <Route path="/products/:id" element={<ProductDetailPage />} />
+          {user.role === 'ADMIN' && (
+            <Route path="/admin/products" element={<AdminProductsPage />} />
           )}
+          <Route path="*" element={<Navigate to={defaultRoute} replace />} />
         </Routes>
       </main>
+    </>
+  );
+}
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <AppShell />
     </BrowserRouter>
   );
 }
