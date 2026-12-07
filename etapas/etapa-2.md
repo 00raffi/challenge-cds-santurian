@@ -4,6 +4,14 @@
 
 ## Etapa 2 — Panel Admin de Productos y Subida de Imágenes
 
+| | |
+|---|---|
+| **Objetivo** | Que el admin pueda crear, editar, activar y archivar productos subiendo una imagen validada. |
+| **Estado** | ✅ Completa (commit `95091a2`) |
+| **Depende de** | Etapa 1 (sesión y `requireRole('ADMIN')`). |
+| **Habilita** | Etapa 3: el catálogo del cliente necesita productos cargados y `name_search` poblado. |
+| **Requisitos de la letra que cubre** | Panel admin protegido (ver/crear/editar), subida de imagen con validación de tipo y tamaño, imagen referenciada por `image_key` y no guardada en la BD. |
+
 ### Qué se implementó
 
 1. **Normalización de búsqueda y almacenamiento desacoplado (`backend/src/lib/`):**
@@ -26,6 +34,10 @@
    - `api.ts`: tipo `Product`, helper `formatUsd` y funciones `adminListProducts`, `adminCreateProduct`, `adminUpdateProduct` y `adminArchiveProduct`.
    - `pages/AdminProductsPage.tsx`: pantalla sencilla para crear productos con imagen, editar cargando directamente los datos de la fila, activar/desactivar y archivar.
    - `App.tsx` y `styles.css`: montaje de `AdminProductsPage` en `/admin/products` y estilos mínimos para filas de producto y badges `ACTIVO`/`ARCHIVADO`.
+5. **Tests automatizados (`backend/tests/` — Vitest + Supertest):**
+   - `storage.ts`: soporta `process.env.UPLOADS_DIR` para aislar subidas durante los tests sin tocar `backend/uploads/`.
+   - `unit.test.ts` (3 tests): `normalizeSearch()` y validación de firmas reales de imagen (`storage.ts`).
+   - `adminProducts.test.ts` (6 tests): acceso bloqueado (`401` sin sesión, `403` como `CUSTOMER`), creación con imagen válida (`201`, `nameSearch` normalizado e imagen accesible en `/uploads/...`), rechazo de falta de imagen / archivo renombrado / > 5 MB, edición reemplazando imagen (borrando la anterior), archivado lógico (`DELETE` → `active = false`) y listado completo (`GET`).
 
 ### Estado en que queda el proyecto
 
@@ -34,5 +46,6 @@
   - Creación sin imagen y creación con archivo de texto renombrado a `.jpg` rechazadas con `400`.
   - Creación con PNG válido devuelve `201`, guarda `name_search` normalizado y sirve la foto en `GET /uploads/...` (`200`).
   - Edición (`PUT`), archivado (`DELETE` → `active = false`) y listado completo incluyendo archivados (`GET`) funcionando.
+- **Tests automatizados (`npm test`):** 3 suites / 14 tests en verde (`unit.test.ts`, `auth.test.ts` y `adminProducts.test.ts`) contra `ecommerce_test` y carpeta temporal de uploads.
 - **Compilación:** `backend` (`tsc`) y `frontend` (`tsc --noEmit && vite build`) sin errores.
 - **Pendiente para la Etapa 3:** catálogo público para usuarios logueados (`GET /api/products` paginado con búsqueda parcial por `name_search`, detalle `GET /api/products/:id` y pantallas `CatalogPage` / `ProductDetailPage`).

@@ -3,7 +3,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { AppError } from '../middlewares/error.js';
 
-export const UPLOADS_DIR = path.resolve(import.meta.dirname, '../../uploads');
+export const UPLOADS_DIR = process.env.UPLOADS_DIR
+  ? path.resolve(process.env.UPLOADS_DIR)
+  : path.resolve(import.meta.dirname, '../../uploads');
 export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export const ALLOWED_IMAGE_MIME_TYPES: Record<string, string> = {
