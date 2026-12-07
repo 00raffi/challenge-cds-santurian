@@ -24,7 +24,7 @@
    - `GET /api/products/:id`: devuelve el producto solo si existe y está activo (`active = true`); en caso contrario responde `404 PRODUCT_NOT_FOUND`.
 2. **Frontend del catálogo y detalle (`frontend/src/`):**
    - `api.ts`: interfaz `PaginatedProducts` y métodos `listProducts()` y `getProduct()`.
-   - `pages/CatalogPage.tsx` (`/`): buscador por nombre (reinicia a página 1 + botón limpiar), grilla responsive de tarjetas con imagen/nombre/precio y paginación (`Anterior` / `Siguiente`).
+   - `pages/CatalogPage.tsx` (`/`): buscador por nombre (reinicia a página 1 + botón limpiar), selector de cantidad por página (`12`, `24` o `48`), grilla responsive de tarjetas con imagen/nombre/precio y paginación (`Anterior` / `Siguiente`).
    - `pages/ProductDetailPage.tsx` (`/products/:id`): vista de detalle con imagen grande, nombre, precio en USD, descripción completa y enlace para volver al catálogo.
    - `App.tsx` y `styles.css`: navegación de `/` y `/products/:id` habilitada tanto para `CUSTOMER` como para `ADMIN` (modo lectura del catálogo para previsualizar productos activos; `ADMIN` sigue aterrizando en `/admin/products` al iniciar sesión), más estilos responsive de grilla y ficha de detalle.
 3. **Tests automatizados (`backend/tests/products.test.ts` — Vitest + Supertest):**

@@ -12,7 +12,6 @@ export function AdminProductsPage() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [priceUsd, setPriceUsd] = useState('');
-  const [active, setActive] = useState(true);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -36,7 +35,6 @@ export function AdminProductsPage() {
     setName('');
     setDescription('');
     setPriceUsd('');
-    setActive(true);
     setImageFile(null);
     setError('');
     if (fileInputRef.current) {
@@ -49,7 +47,6 @@ export function AdminProductsPage() {
     setName(product.name);
     setDescription(product.description);
     setPriceUsd((product.priceCents / 100).toFixed(2));
-    setActive(product.active);
     setImageFile(null);
     setError('');
     if (fileInputRef.current) {
@@ -78,9 +75,6 @@ export function AdminProductsPage() {
     formData.append('name', name);
     formData.append('description', description);
     formData.append('priceCents', String(priceCents));
-    if (editingId !== null) {
-      formData.append('active', String(active));
-    }
     if (imageFile) {
       formData.append('image', imageFile);
     }
@@ -105,12 +99,24 @@ export function AdminProductsPage() {
     setError('');
     try {
       await api.adminArchiveProduct(product.id);
-      if (editingId === product.id) {
-        resetForm();
-      }
       await loadProducts();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo archivar el producto');
+    }
+  }
+
+  async function handlePublish(product: Product) {
+    setError('');
+    try {
+      const formData = new FormData();
+      formData.append('name', product.name);
+      formData.append('description', product.description);
+      formData.append('priceCents', String(product.priceCents));
+      formData.append('active', 'true');
+      await api.adminUpdateProduct(product.id, formData);
+      await loadProducts();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo publicar el producto');
     }
   }
 
@@ -182,17 +188,6 @@ export function AdminProductsPage() {
             />
           </div>
 
-          {editingId !== null && (
-            <label className="row" style={{ cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={active}
-                onChange={(e) => setActive(e.target.checked)}
-              />
-              <span>Producto activo (visible en el catálogo)</span>
-            </label>
-          )}
-
           {error && <div className="error">{error}</div>}
 
           <div>
@@ -244,13 +239,21 @@ export function AdminProductsPage() {
                   >
                     Editar
                   </button>
-                  {product.active && (
+                  {product.active ? (
                     <button
                       type="button"
                       className="btn btn-danger"
                       onClick={() => handleArchive(product)}
                     >
                       Archivar
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-success"
+                      onClick={() => handlePublish(product)}
+                    >
+                      Publicar
                     </button>
                   )}
                 </div>

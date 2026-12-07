@@ -2,12 +2,13 @@ import { FormEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, formatUsd, PaginatedProducts } from '../api';
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE_OPTIONS = [12, 24, 48] as const;
 
 export function CatalogPage() {
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(12);
   const [data, setData] = useState<PaginatedProducts | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -18,7 +19,7 @@ export function CatalogPage() {
     setError('');
 
     api
-      .listProducts({ search: appliedSearch, page, pageSize: PAGE_SIZE })
+      .listProducts({ search: appliedSearch, page, pageSize })
       .then((res) => {
         if (!cancelled) setData(res);
       })
@@ -34,7 +35,7 @@ export function CatalogPage() {
     return () => {
       cancelled = true;
     };
-  }, [appliedSearch, page]);
+  }, [appliedSearch, page, pageSize]);
 
   function handleSearchSubmit(e: FormEvent) {
     e.preventDefault();
@@ -56,11 +57,31 @@ export function CatalogPage() {
       <section className="card">
         <div className="row-between" style={{ marginBottom: '0.75rem' }}>
           <h2 style={{ margin: 0 }}>Catálogo de Productos</h2>
-          {data && (
-            <span className="muted">
-              {data.total} {data.total === 1 ? 'producto' : 'productos'}
-            </span>
-          )}
+          <div className="row">
+            {data && (
+              <span className="muted">
+                {data.total} {data.total === 1 ? 'producto' : 'productos'}
+              </span>
+            )}
+            <label className="row" style={{ fontSize: '0.9rem' }}>
+              <span className="muted">Mostrar</span>
+              <select
+                className="select"
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(1);
+                }}
+                aria-label="Productos por página"
+              >
+                {PAGE_SIZE_OPTIONS.map((size) => (
+                  <option key={size} value={size}>
+                    {size} por página
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </div>
 
         <form className="search-bar" onSubmit={handleSearchSubmit}>

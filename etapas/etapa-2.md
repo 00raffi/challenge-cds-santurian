@@ -32,7 +32,7 @@
    - `app.ts`: sirve `/uploads` como estático y registra `/api/admin/products`.
 4. **Frontend del panel admin (`frontend/src/`):**
    - `api.ts`: tipo `Product`, helper `formatUsd` y funciones `adminListProducts`, `adminCreateProduct`, `adminUpdateProduct` y `adminArchiveProduct`.
-   - `pages/AdminProductsPage.tsx`: pantalla sencilla para crear productos con imagen, editar cargando directamente los datos de la fila, activar/desactivar y archivar.
+   - `pages/AdminProductsPage.tsx`: pantalla sencilla para crear productos con imagen, editar cargando directamente los datos de la fila y archivar/publicar desde el botón de cada fila.
    - `App.tsx` y `styles.css`: montaje de `AdminProductsPage` en `/admin/products` y estilos mínimos para filas de producto y badges `ACTIVO`/`ARCHIVADO`.
 5. **Tests automatizados (`backend/tests/` — Vitest + Supertest):**
    - `storage.ts`: soporta `process.env.UPLOADS_DIR` para aislar subidas durante los tests sin tocar `backend/uploads/`.
