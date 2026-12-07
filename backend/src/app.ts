@@ -5,6 +5,7 @@ import { UPLOADS_DIR } from './lib/storage.js';
 import { authRouter } from './routes/auth.js';
 import { productsRouter } from './routes/products.js';
 import { adminProductsRouter } from './routes/adminProducts.js';
+import { cartRouter } from './routes/cart.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.js';
 
 export function createApp() {
@@ -32,6 +33,7 @@ export function createApp() {
   app.use('/api/auth', authRouter);
   app.use('/api/products', productsRouter);
   app.use('/api/admin/products', adminProductsRouter);
+  app.use('/api/cart', cartRouter);
 
   // Manejo uniforme de rutas inexistentes y errores (siempre al final)
   app.use(notFoundHandler);

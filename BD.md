@@ -99,7 +99,7 @@ erDiagram
 | `name` | `TEXT` | `NOT NULL` | Nombre original visible al usuario. |
 | `name_search` | `TEXT` | `NOT NULL` | `name` en minúsculas y sin tildes para búsqueda parcial. |
 | `description` | `TEXT` | `NOT NULL` | |
-| `price_cents` | `INTEGER` | `NOT NULL CHECK (price_cents > 0)` | Precio actual en centavos USD. |
+| `price_cents` | `INTEGER` | `NOT NULL` | Precio actual en centavos USD (`> 0`, validado en la API). |
 | `image_key` | `TEXT` | `NOT NULL` | Clave del archivo en `storage` (disco local o bucket MinIO/S3). |
 | `active` | `BOOLEAN` | `NOT NULL DEFAULT TRUE` | `false` = archivado (oculto en catálogo y bloqueado para compra). |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` | |
@@ -113,7 +113,7 @@ erDiagram
 | `id` | `SERIAL` | `PRIMARY KEY` | |
 | `user_id` | `INTEGER` | `NOT NULL REFERENCES users(id) ON DELETE CASCADE` | |
 | `product_id` | `INTEGER` | `NOT NULL REFERENCES products(id)` | |
-| `quantity` | `INTEGER` | `NOT NULL CHECK (quantity >= 1)` | |
+| `quantity` | `INTEGER` | `NOT NULL` | Cantidad de unidades (`>= 1`, validado en la API). |
 
 - **Restricción única:** `UNIQUE (user_id, product_id)` — un solo renglón por producto dentro del carrito de un usuario.
 

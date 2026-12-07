@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | **Objetivo** | Que el admin pueda crear, editar, activar y archivar productos subiendo una imagen validada. |
-| **Estado** | ✅ Completa (commit `95091a2`) |
+| **Estado** | ✅ Completa (commit `95091a2` + tests `4fffbb4`) |
 | **Depende de** | Etapa 1 (sesión y `requireRole('ADMIN')`). |
 | **Habilita** | Etapa 3: el catálogo del cliente necesita productos cargados y `name_search` poblado. |
 | **Requisitos de la letra que cubre** | Panel admin protegido (ver/crear/editar), subida de imagen con validación de tipo y tamaño, imagen referenciada por `image_key` y no guardada en la BD. |

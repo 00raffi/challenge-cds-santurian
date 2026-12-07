@@ -4,7 +4,12 @@ import { api, formatUsd, PaginatedProducts } from '../api';
 
 const PAGE_SIZE_OPTIONS = [12, 24, 48] as const;
 
-export function CatalogPage() {
+interface CatalogPageProps {
+  canShop: boolean;
+  onCartChange: (totalItems: number) => void;
+}
+
+export function CatalogPage({ canShop, onCartChange }: CatalogPageProps) {
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -12,6 +17,8 @@ export function CatalogPage() {
   const [data, setData] = useState<PaginatedProducts | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [addingId, setAddingId] = useState<number | null>(null);
+  const [addedId, setAddedId] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -47,6 +54,24 @@ export function CatalogPage() {
     setSearchInput('');
     setAppliedSearch('');
     setPage(1);
+  }
+
+  async function handleAddToCart(productId: number) {
+    setAddingId(productId);
+    setError('');
+
+    try {
+      const cart = await api.addToCart(productId, 1);
+      onCartChange(cart.totalItems);
+      setAddedId(productId);
+      setTimeout(() => {
+        setAddedId((current) => (current === productId ? null : current));
+      }, 1500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo agregar al carrito');
+    } finally {
+      setAddingId(null);
+    }
   }
 
   const items = data?.items ?? [];
@@ -133,11 +158,27 @@ export function CatalogPage() {
                     {product.name}
                   </Link>
                   <p className="product-card-desc muted">{product.description}</p>
-                  <div className="row-between" style={{ marginTop: 'auto', paddingTop: '0.5rem' }}>
+                  <div className="product-card-footer">
                     <strong>{formatUsd(product.priceCents)}</strong>
-                    <Link to={`/products/${product.id}`} className="btn btn-secondary btn-sm">
-                      Ver detalle
-                    </Link>
+                    <div className="row">
+                      <Link to={`/products/${product.id}`} className="btn btn-secondary btn-sm">
+                        Ver detalle
+                      </Link>
+                      {canShop && (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          disabled={addingId === product.id}
+                          onClick={() => handleAddToCart(product.id)}
+                        >
+                          {addingId === product.id
+                            ? 'Agregando...'
+                            : addedId === product.id
+                              ? 'Agregado ✓'
+                              : 'Agregar'}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </article>

@@ -10,7 +10,7 @@ Se realizaron diversas preguntas al cliente, a partir de las cuales se llegó a 
 - Los precios y disponibilidades se toman siempre de la base de datos, al mostrar el carrito y al hacer checkout
 - Subtotal por producto (precio × cantidad), total = suma, sin envío ni impuestos
 - La orden se crea en estado PENDING al comenzar el checkout y al completar el pago de manera exitosa pasa a PAID. Guarda el nombre y el precio de cada producto al momento de la compra
-- Si el pago falla o se cancela, no se crea orden y el carrito queda intacto
+- Si el pago falla o se cancela, se elimina la orden y el carrito queda intacto
 - El admin hace CRUD de productos ("eliminar" archiva el producto). No ve
   órdenes ni hay cancelaciones o reembolsos
 - Contraseña mínima de 8 caracteres. Sin verificación de email, recuperación
@@ -27,7 +27,7 @@ Además, se define:
 
 ## Proceso
 
-Se implementa el proyecto en 6 etapas etapas chicas para revisar cada una, no retrabajar, y tener un plan claro de cómo avanzar en el proyecto para llegar a completarlo. 
+Se implementa el proyecto en 6 etapas chicas para revisar cada una, no retrabajar, y tener un plan claro de cómo avanzar en el proyecto para llegar a completarlo. 
 Esta estructura resulta de gran utilidad para tener mayor control sobre lo implementado por el modelo de inteligencia artificial elegido, ya que nos permite revisar el código agregado en cada etapa, distinguir si se realizan implementaciones innecesarias y asegurar que no hay un desvío con respecto a los requisitos y objetivos definidos en el producto final. 
 
 Las etapas son:
@@ -137,7 +137,8 @@ challenge-cds-santurian/
 │   ├── prisma/
 │   │   ├── schema.prisma    # Definición de las 5 tablas
 │   │   ├── migrations/      # Migraciones SQL generadas por Prisma
-│   │   └── seed.ts          # Crea el primer usuario ADMIN
+│   │   ├── seed.ts          # Crea el primer usuario ADMIN
+│   │   └── seedDemo.ts      # Carga 30 productos de ejemplo (opcional, para demo)
 │   ├── vitest.config.ts     # Config de Vitest (BD de test aislada y ejecución secuencial)
 │   ├── tests/               # Tests unitarios y de integración (crecen en cada etapa)
 │   │   ├── globalSetup.ts   # Prepara la BD `ecommerce_test` y aplica migraciones
@@ -156,7 +157,8 @@ challenge-cds-santurian/
 │       │   ├── stripe.ts    # Cliente de Stripe aislado (fácil de mockear)
 │       │   └── storage.ts   # Guardar/servir imágenes (local -> MinIO/S3)
 │       ├── middlewares/
-│       │   ├── auth.ts      # requireAuth y requireAdmin
+│       │   ├── auth.ts      # requireAuth y requireRole
+│       │   ├── upload.ts    # multer en memoria (tope 5 MB)
 │       │   └── error.ts     # Clase AppError y manejo centralizado de errores
 │       └── routes/
 │           ├── auth.ts
@@ -201,7 +203,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  Login["/login y /register (Sin sesión)"]
+  Login["LoginPage: Iniciar sesión / Registrarse (se muestra en cualquier ruta sin sesión)"]
   Catalog["/ Catálogo (Búsqueda + Paginación)"]
   Detail["/products/:id Detalle de producto"]
   Cart["/cart Carrito + Botón Pagar"]
@@ -214,10 +216,11 @@ flowchart TD
 
   Login -->|"Rol CUSTOMER"| Catalog
   Login -->|"Rol ADMIN"| Admin
+  Admin -->|"Previsualizar (solo lectura)"| Catalog
   Catalog --> Detail
-  Catalog --> Cart
-  Detail --> Cart
-  Catalog --> Orders
+  Catalog -->|"Solo CUSTOMER"| Cart
+  Detail -->|"Solo CUSTOMER"| Cart
+  Catalog -->|"Solo CUSTOMER"| Orders
   Orders --> OrderDetail
   Cart -->|"Inicia pago"| StripeUI
   StripeUI -->|"Pago OK"| Success
@@ -231,7 +234,7 @@ flowchart TD
 - **Identificador de usuario (`username` + `name`):** La letra no exige correo electrónico, por lo que el acceso se realiza con `username` (nickname único normalizado en minúsculas) y `password`, guardando además `name` para mostrar en la interfaz.
 - **Órdenes `PENDING` → `PAID` (sin tabla `checkout_sessions`):**
   - Al iniciar el pago (`POST /api/checkout`), se crea la orden con estado `PENDING` junto con sus `order_items` (congelando nombres y precios de ese momento), sin vaciar el carrito.
-  - Si el usuario cancela o falla el pago, el carrito permanece intacto y la orden `PENDING` queda oculta.
+  - Si falla la creación del pago, el usuario cancela en Stripe o la sesión expira sin cobrarse, la orden `PENDING` se elimina (junto con sus `order_items` por `ON DELETE CASCADE`) y el carrito permanece intacto.
   - Cuando Stripe confirma el cobro vía webhook, la orden pasa de `PENDING` a `PAID` y se vacía el carrito en una única transacción idempotente.
   - Los endpoints de cliente (`GET /api/orders` y `GET /api/orders/:id`) filtran siempre por `status = 'PAID'`, de modo que el cliente únicamente ve órdenes efectivamente pagadas.
 - **Imágenes desacopladas (`image_key` → `imageUrl`):** La base de datos guarda únicamente `image_key`; el módulo `storage.ts` construye la `imageUrl` que se devuelve en las respuestas JSON (apuntando a `/uploads/...` en disco local y luego a MinIO/S3) para que el frontend nunca dependa de dónde se almacena el archivo.
@@ -291,11 +294,11 @@ flowchart TD
 
 | # | Etapa | Objetivo (qué puede hacer el usuario al terminar) | Backend | Frontend | Estado |
 |---|---|---|---|---|---|
-| 1 | **Base + Auth** | Registrarse, iniciar y cerrar sesión; el sitio queda bloqueado sin sesión. | Postgres en Docker, Prisma (5 tablas), seed `ADMIN`, middleware de errores, `/api/auth/*`, setup Vitest/Supertest + `auth.test.ts` | `LoginPage`, guardas de sesión/rol en `App.tsx` | ✅ Hecha (`93f419b` + refinamiento tests) · [etapa-1](etapas/etapa-1.md) |
-| 2 | **Admin de productos** | El admin crea, edita, activa y archiva productos con imagen. | `storage.ts` (disco local, valida tipo, tamaño y firma), `/api/admin/products`, `unit.test.ts` + `adminProducts.test.ts` | `AdminProductsPage` | ✅ Hecha (`95091a2` + refinamiento tests) · [etapa-2](etapas/etapa-2.md) |
-| 3 | **Catálogo cliente** | El cliente ve productos activos, busca por nombre y abre el detalle (el `ADMIN` también puede previsualizar el catálogo sin carrito). | `GET /api/products` (búsqueda sin tildes + paginación acotada), `GET /api/products/:id`, `products.test.ts` | `CatalogPage`, `ProductDetailPage` | ✅ Hecha · [etapa-3](etapas/etapa-3.md) |
-| 4 | **Carrito en BD** | El cliente agrega, cambia cantidades, quita productos y ve subtotales y total. | `/api/cart/*` con precios y `active` leídos de la BD, `cart.test.ts` | `CartPage` | ⏳ Siguiente |
-| 5 | **Stripe + Webhook + Órdenes** | El cliente paga en modo test y ve sus órdenes pagadas. | `POST /api/checkout`, `POST /api/webhooks/stripe` (idempotente), `/api/orders/*`, `checkout.test.ts` | Botón pagar, `/checkout/success`, `/checkout/cancel`, `OrdersPage`, `OrderDetailPage` | ⬜ Pendiente |
+| 1 | **Base + Auth** | Registrarse, iniciar y cerrar sesión; el sitio queda bloqueado sin sesión. | Postgres en Docker, Prisma (5 tablas), seed `ADMIN`, middleware de errores, `/api/auth/*`, setup Vitest/Supertest + `auth.test.ts` | `LoginPage`, guardas de sesión/rol en `App.tsx` | ✅ Hecha (`93f419b` + tests `90c0c4d`) · [etapa-1](etapas/etapa-1.md) |
+| 2 | **Admin de productos** | El admin crea, edita, activa y archiva productos con imagen. | `storage.ts` (disco local, valida tipo, tamaño y firma), `/api/admin/products`, `unit.test.ts` + `adminProducts.test.ts` | `AdminProductsPage` | ✅ Hecha (`95091a2` + tests `4fffbb4`) · [etapa-2](etapas/etapa-2.md) |
+| 3 | **Catálogo cliente** | El cliente ve productos activos, busca por nombre y abre el detalle (el `ADMIN` también puede previsualizar el catálogo sin carrito). | `GET /api/products` (búsqueda sin tildes + paginación acotada), `GET /api/products/:id`, `products.test.ts`, `seedDemo.ts` | `CatalogPage`, `ProductDetailPage` | ✅ Hecha (`a5f86d7` + `96ab369`) · [etapa-3](etapas/etapa-3.md) |
+| 4 | **Carrito en BD** | El cliente agrega, cambia cantidades, quita productos y ve subtotales y total. | `/api/cart/*` con precios y `active` leídos de la BD, `cart.test.ts` | `CartPage` | ✅ Hecha · [etapa-4](etapas/etapa-4.md) |
+| 5 | **Stripe + Webhook + Órdenes** | El cliente paga en modo test y ve sus órdenes pagadas. | `POST /api/checkout`, `POST /api/webhooks/stripe` (idempotente), `/api/orders/*`, `checkout.test.ts` | Botón pagar, `/checkout/success`, `/checkout/cancel`, `OrdersPage`, `OrderDetailPage` | ⏳ Siguiente |
 | 6 | **Opcionales** | Proyecto listo para entregar y defender. | MinIO (S3), OpenAPI/Swagger (`/api/docs`) | Pulido responsive | ⬜ Pendiente |
 
 > Las etapas **1 a 5 cubren todos los requisitos obligatorios** de la letra más los tests automatizados de cada módulo. La etapa 6 suma los opcionales finales y el README definitivo, así que si falta tiempo se puede recortar sin dejar el producto incompleto.
@@ -308,12 +311,12 @@ flowchart TD
 
 ### Dónde se cubre cada opcional de la letra
 
-| Opcional | Etapa |
-|---|---|
-| Almacenamiento tipo S3 | 2 (disco local detrás de `storage.ts`) → 6 (MinIO) |
-| Frontend responsive | 1 en adelante (CSS responsive desde el inicio) + pulido final |
-| Tests automatizados | 1 en adelante (unitarios + integración de API con Vitest y Supertest en cada etapa) |
-| Documentación de la API | 6 (OpenAPI / Swagger) |
-| Manejo avanzado de errores | 1 (formato de error uniforme) + 2 (errores de subida) + 5 (errores de pago) |
-| Webhooks de Stripe | 5 |
-| Infraestructura | 1 (Docker Compose con Postgres) → 6 (MinIO) |
+| Opcional                   | Etapa                                                                               |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| Almacenamiento tipo S3     | 2 (disco local detrás de `storage.ts`) → 6 (MinIO)                                  |
+| Frontend responsive        | 1 en adelante (CSS responsive desde el inicio) + pulido final                       |
+| Tests automatizados        | 1 en adelante (unitarios + integración de API con Vitest y Supertest en cada etapa) |
+| Documentación de la API    | 6 (OpenAPI / Swagger)                                                               |
+| Manejo avanzado de errores | 1 (formato de error uniforme) + 2 (errores de subida) + 5 (errores de pago)         |
+| Webhooks de Stripe         | 5                                                                                   |
+| Infraestructura            | 1 (Docker Compose con Postgres) → 6 (MinIO)                                         |

@@ -26,6 +26,24 @@ export interface PaginatedProducts {
   totalPages: number;
 }
 
+export interface CartItem {
+  productId: number;
+  name: string;
+  imageUrl: string;
+  unitPriceCents: number;
+  quantity: number;
+  subtotalCents: number;
+  active: boolean;
+}
+
+export interface Cart {
+  items: CartItem[];
+  totalItems: number;
+  totalCents: number;
+  currency: 'usd';
+  hasUnavailableItems: boolean;
+}
+
 export function formatUsd(cents: number): string {
   return `$${(cents / 100).toFixed(2)} USD`;
 }
@@ -92,6 +110,25 @@ export const api = {
   },
 
   getProduct: (id: number) => apiFetch<{ product: Product }>(`/api/products/${id}`),
+
+  getCart: () => apiFetch<Cart>('/api/cart'),
+
+  addToCart: (productId: number, quantity = 1) =>
+    apiFetch<Cart>('/api/cart/items', {
+      method: 'POST',
+      body: JSON.stringify({ productId, quantity }),
+    }),
+
+  updateCartItem: (productId: number, quantity: number) =>
+    apiFetch<Cart>(`/api/cart/items/${productId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ quantity }),
+    }),
+
+  removeCartItem: (productId: number) =>
+    apiFetch<Cart>(`/api/cart/items/${productId}`, {
+      method: 'DELETE',
+    }),
 
   adminListProducts: () => apiFetch<{ products: Product[] }>('/api/admin/products'),
 

@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | **Objetivo** | Que un usuario pueda registrarse, iniciar y cerrar sesión, con la base de datos lista y el sitio bloqueado sin sesión. |
-| **Estado** | ✅ Completa (commit `93f419b`) |
+| **Estado** | ✅ Completa (commit `93f419b` + tests `90c0c4d`) |
 | **Depende de** | Nada (es la base). |
 | **Habilita** | Etapa 2: el panel admin necesita sesión y rol `ADMIN`. |
 | **Requisitos de la letra que cubre** | Registro, login, logout, roles `CUSTOMER`/`ADMIN`, base de datos persistente. |

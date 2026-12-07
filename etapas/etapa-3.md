@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | **Objetivo** | Que los usuarios autenticados puedan explorar productos activos, buscar por nombre sin distinguir mayúsculas ni tildes, navegar páginas y ver el detalle completo de un producto. |
-| **Estado** | ✅ Completa |
+| **Estado** | ✅ Completa (commit `a5f86d7` + ajustes `96ab369`) |
 | **Depende de** | Etapa 2 (productos con imagen y `name_search` poblado). |
 | **Habilita** | Etapa 4: el carrito se conecta directamente desde el catálogo y la ficha de detalle. |
 | **Requisitos de la letra que cubre** | Listado de productos disponibles (solo `active = true`), detalle de producto, búsqueda por nombre, visualización de nombre, descripción, precio e imagen. |
@@ -29,6 +29,11 @@
    - `App.tsx` y `styles.css`: navegación de `/` y `/products/:id` habilitada tanto para `CUSTOMER` como para `ADMIN` (modo lectura del catálogo para previsualizar productos activos; `ADMIN` sigue aterrizando en `/admin/products` al iniciar sesión), más estilos responsive de grilla y ficha de detalle.
 3. **Tests automatizados (`backend/tests/products.test.ts` — Vitest + Supertest):**
    - 5 tests enfocados cubriendo `401` sin sesión, ocultamiento de productos archivados, búsqueda parcial sin tildes/mayúsculas, paginación y acotado de `page`/`pageSize`, y detalle `200`/`404` según estado `active`.
+
+4. **Datos de demo (`backend/prisma/seedDemo.ts`):**
+   - `npm run db:seed:demo` carga 30 productos de ejemplo (28 activos y 2 archivados) con imágenes PNG generadas por código y guardadas mediante `storage.ts`, para probar búsqueda, paginación y que los archivados no aparezcan en el catálogo.
+   - Es idempotente: si ya existe un producto con el mismo `name_search`, lo saltea.
+   - Es opcional y solo para desarrollo/demo; no se usa en los tests.
 
 ### Estado en que queda el proyecto
 

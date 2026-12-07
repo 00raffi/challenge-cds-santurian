@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { api, User } from './api';
 import { AdminProductsPage } from './pages/AdminProductsPage';
+import { CartPage } from './pages/CartPage';
 import { CatalogPage } from './pages/CatalogPage';
 import { LoginPage } from './pages/LoginPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 
 function AppShell() {
   const [user, setUser] = useState<User | null>(null);
+  const [cartCount, setCartCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
@@ -20,6 +22,28 @@ function AppShell() {
       .finally(() => setLoading(false));
   }, []);
 
+  // Cargamos el contador del carrito solo para usuarios CUSTOMER
+  useEffect(() => {
+    if (!user || user.role !== 'CUSTOMER') {
+      setCartCount(0);
+      return;
+    }
+
+    let cancelled = false;
+    api
+      .getCart()
+      .then((res) => {
+        if (!cancelled) setCartCount(res.totalItems);
+      })
+      .catch(() => {
+        if (!cancelled) setCartCount(0);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
   function handleAuthSuccess(loggedUser: User) {
     setUser(loggedUser);
     navigate(loggedUser.role === 'ADMIN' ? '/admin/products' : '/', { replace: true });
@@ -28,6 +52,7 @@ function AppShell() {
   async function handleLogout() {
     await api.logout().catch(() => {});
     setUser(null);
+    setCartCount(0);
   }
 
   if (loading) {
@@ -55,6 +80,9 @@ function AppShell() {
         <nav className="navbar-links">
           {user.role === 'ADMIN' && <Link to="/admin/products">Panel Admin</Link>}
           <Link to="/">Catálogo</Link>
+          {user.role === 'CUSTOMER' && (
+            <Link to="/cart">Carrito{cartCount > 0 ? ` (${cartCount})` : ''}</Link>
+          )}
 
           <span className="muted">
             {user.name} (@{user.username})
@@ -68,8 +96,21 @@ function AppShell() {
 
       <main className="container">
         <Routes>
-          <Route path="/" element={<CatalogPage />} />
-          <Route path="/products/:id" element={<ProductDetailPage />} />
+          <Route
+            path="/"
+            element={
+              <CatalogPage canShop={user.role === 'CUSTOMER'} onCartChange={setCartCount} />
+            }
+          />
+          <Route
+            path="/products/:id"
+            element={
+              <ProductDetailPage canShop={user.role === 'CUSTOMER'} onCartChange={setCartCount} />
+            }
+          />
+          {user.role === 'CUSTOMER' && (
+            <Route path="/cart" element={<CartPage onCartChange={setCartCount} />} />
+          )}
           {user.role === 'ADMIN' && (
             <Route path="/admin/products" element={<AdminProductsPage />} />
           )}
