@@ -4,7 +4,11 @@ import { api, User } from './api';
 import { AdminProductsPage } from './pages/AdminProductsPage';
 import { CartPage } from './pages/CartPage';
 import { CatalogPage } from './pages/CatalogPage';
+import { CheckoutCancelPage } from './pages/CheckoutCancelPage';
+import { CheckoutSuccessPage } from './pages/CheckoutSuccessPage';
 import { LoginPage } from './pages/LoginPage';
+import { OrderDetailPage } from './pages/OrderDetailPage';
+import { OrdersPage } from './pages/OrdersPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 
 function AppShell() {
@@ -81,7 +85,10 @@ function AppShell() {
           {user.role === 'ADMIN' && <Link to="/admin/products">Panel Admin</Link>}
           <Link to="/">Catálogo</Link>
           {user.role === 'CUSTOMER' && (
-            <Link to="/cart">Carrito{cartCount > 0 ? ` (${cartCount})` : ''}</Link>
+            <>
+              <Link to="/cart">Carrito{cartCount > 0 ? ` (${cartCount})` : ''}</Link>
+              <Link to="/orders">Mis órdenes</Link>
+            </>
           )}
 
           <span className="muted">
@@ -109,7 +116,16 @@ function AppShell() {
             }
           />
           {user.role === 'CUSTOMER' && (
-            <Route path="/cart" element={<CartPage onCartChange={setCartCount} />} />
+            <>
+              <Route path="/cart" element={<CartPage onCartChange={setCartCount} />} />
+              <Route
+                path="/checkout/success"
+                element={<CheckoutSuccessPage onCartChange={setCartCount} />}
+              />
+              <Route path="/checkout/cancel" element={<CheckoutCancelPage />} />
+              <Route path="/orders" element={<OrdersPage />} />
+              <Route path="/orders/:id" element={<OrderDetailPage />} />
+            </>
           )}
           {user.role === 'ADMIN' && (
             <Route path="/admin/products" element={<AdminProductsPage />} />

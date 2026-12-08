@@ -20,6 +20,8 @@ export default defineConfig({
       JWT_SECRET: 'cds-test-jwt-secret',
       FRONTEND_URL: 'http://localhost:5173',
       UPLOADS_DIR: TEST_UPLOADS_DIR,
+      STRIPE_SECRET_KEY: 'sk_test_cds_vitest_dummy',
+      STRIPE_WEBHOOK_SECRET: 'whsec_cds_vitest_dummy',
     },
   },
 });

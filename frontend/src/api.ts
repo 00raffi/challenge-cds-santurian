@@ -44,8 +44,34 @@ export interface Cart {
   hasUnavailableItems: boolean;
 }
 
+export interface OrderItem {
+  id: number;
+  productId: number;
+  productName: string;
+  unitPriceCents: number;
+  quantity: number;
+  subtotalCents: number;
+}
+
+export interface Order {
+  id: number;
+  status: 'PAID';
+  totalCents: number;
+  currency: string;
+  totalItems: number;
+  createdAt: string;
+  items: OrderItem[];
+}
+
 export function formatUsd(cents: number): string {
   return `$${(cents / 100).toFixed(2)} USD`;
+}
+
+export function formatDateTime(iso: string): string {
+  return new Intl.DateTimeFormat('es-UY', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(iso));
 }
 
 interface ApiErrorResponse {
@@ -129,6 +155,24 @@ export const api = {
     apiFetch<Cart>(`/api/cart/items/${productId}`, {
       method: 'DELETE',
     }),
+
+  createCheckout: () =>
+    apiFetch<{ url: string; orderId: number }>('/api/checkout', {
+      method: 'POST',
+    }),
+
+  cancelCheckout: (sessionId: string) =>
+    apiFetch<{ ok: boolean }>('/api/checkout/cancel', {
+      method: 'POST',
+      body: JSON.stringify({ sessionId }),
+    }),
+
+  listOrders: (sessionId?: string) => {
+    const qs = sessionId ? `?sessionId=${encodeURIComponent(sessionId)}` : '';
+    return apiFetch<{ orders: Order[]; pending?: boolean }>(`/api/orders${qs}`);
+  },
+
+  getOrder: (id: number) => apiFetch<{ order: Order }>(`/api/orders/${id}`),
 
   adminListProducts: () => apiFetch<{ products: Product[] }>('/api/admin/products'),
 

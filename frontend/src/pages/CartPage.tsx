@@ -10,6 +10,7 @@ export function CartPage({ onCartChange }: CartPageProps) {
   const [cart, setCart] = useState<Cart | null>(null);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<number | null>(null);
+  const [checkingOut, setCheckingOut] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -67,6 +68,19 @@ export function CartPage({ onCartChange }: CartPageProps) {
       setError(err instanceof Error ? err.message : 'No se pudo quitar el producto');
     } finally {
       setUpdatingId(null);
+    }
+  }
+
+  async function handleCheckout() {
+    setCheckingOut(true);
+    setError('');
+
+    try {
+      const { url } = await api.createCheckout();
+      window.location.assign(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo iniciar el pago');
+      setCheckingOut(false);
     }
   }
 
@@ -192,6 +206,14 @@ export function CartPage({ onCartChange }: CartPageProps) {
                 Total: {formatUsd(cart!.totalCents)}
               </p>
             </div>
+            <button
+              type="button"
+              className="btn"
+              disabled={checkingOut || updatingId !== null || cart!.hasUnavailableItems}
+              onClick={handleCheckout}
+            >
+              {checkingOut ? 'Redirigiendo a Stripe...' : 'Pagar con Stripe'}
+            </button>
           </section>
         </>
       )}

@@ -1,8 +1,17 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { api, formatUsd, Product } from '../api';
 
+function normalizeSearch(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
 export function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -120,6 +129,11 @@ export function AdminProductsPage() {
     }
   }
 
+  const normalizedSearch = normalizeSearch(search);
+  const filteredProducts = normalizedSearch
+    ? products.filter((product) => normalizeSearch(product.name).includes(normalizedSearch))
+    : products;
+
   return (
     <div className="stack">
       <section className="card">
@@ -203,15 +217,44 @@ export function AdminProductsPage() {
       </section>
 
       <section className="card">
-        <h2 style={{ marginTop: 0 }}>Todos los productos ({products.length})</h2>
+        <div className="row-between" style={{ marginBottom: '0.75rem' }}>
+          <h2 style={{ margin: 0 }}>
+            Todos los productos (
+            {normalizedSearch ? `${filteredProducts.length} de ${products.length}` : products.length}
+            )
+          </h2>
+        </div>
+
+        {!loading && products.length > 0 && (
+          <div className="search-bar" style={{ marginBottom: '1rem' }}>
+            <input
+              type="search"
+              placeholder="Filtrar productos por nombre..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Filtrar productos por nombre"
+            />
+            {search && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setSearch('')}
+              >
+                Limpiar
+              </button>
+            )}
+          </div>
+        )}
 
         {loading ? (
           <p className="muted">Cargando productos...</p>
         ) : products.length === 0 ? (
           <p className="muted">Todavía no hay productos cargados.</p>
+        ) : filteredProducts.length === 0 ? (
+          <p className="muted">No se encontraron productos para &ldquo;{search.trim()}&rdquo;.</p>
         ) : (
           <div className="stack">
-            {products.map((product) => (
+            {filteredProducts.map((product) => (
               <article key={product.id} className="product-row">
                 <img className="thumb" src={product.imageUrl} alt={product.name} />
                 <div className="product-row-info">

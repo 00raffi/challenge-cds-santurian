@@ -8,7 +8,7 @@
 
 ## Cómo ejecutar el proyecto localmente
 
-> Estado actual: etapas 1 a 4 (login/registro, panel admin de productos, catálogo con búsqueda/detalle y carrito persistido en BD). Pagos con Stripe y órdenes se agregan en la Etapa 5 y este README se irá completando.
+> Estado actual: etapas 1 a 5 completas (login/registro, panel admin de productos, catálogo con búsqueda/detalle, carrito en BD, Stripe Checkout con webhook idempotente y órdenes). En la Etapa 6 se suman los opcionales (MinIO/S3, Swagger y README definitivo).
 
 ### Requisitos
 
@@ -38,6 +38,10 @@ npm run dev
 ```
 
 - Las variables de `.env.example` ya funcionan con el `docker-compose.yml`. Cambiá `JWT_SECRET` si lo vas a exponer fuera de tu máquina.
+- Para probar pagos reales en modo test, configurá `STRIPE_SECRET_KEY` (`sk_test_...` o `rk_test_...`) y `STRIPE_WEBHOOK_SECRET` (`whsec_...`) en `backend/.env`, y ejecutá en otra terminal:
+  ```bash
+  stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.expired,checkout.session.async_payment_failed --forward-to localhost:4000/api/webhooks/stripe
+  ```
 - Para comprobar que responde: <http://localhost:4000/api/health> debe devolver `{"ok":true}`.
 - Las imágenes subidas se guardan en `backend/uploads/` (se crea sola, no se versiona).
 

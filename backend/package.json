@@ -19,7 +19,8 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
-    "multer": "^2.5.0"
+    "multer": "^2.5.0",
+    "stripe": "^23.2.0"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.8",

@@ -283,8 +283,9 @@ flowchart TD
 | `POST` | `/api/cart/items` | `CUSTOMER` | Agrega producto activo al carrito (si ya existe, suma cantidad). |
 | `PATCH` | `/api/cart/items/:productId` | `CUSTOMER` | Modifica la cantidad (`quantity >= 1`). |
 | `DELETE` | `/api/cart/items/:productId` | `CUSTOMER` | Quita el producto del carrito. |
-| `POST` | `/api/checkout` | `CUSTOMER` | Valida carrito y productos activos en BD, crea `Order` (`PENDING`) + `OrderItem`s congelados, abre sesión en Stripe (`metadata.orderId`) y devuelve `{ url }`. |
-| `POST` | `/api/webhooks/stripe` | Stripe (firma) | Recibe body crudo (`express.raw`), verifica firma, pasa la `Order` de `PENDING` a `PAID` y vacía el carrito del usuario en una transacción idempotente. |
+| `POST` | `/api/checkout` | `CUSTOMER` | Valida carrito y productos activos en BD, crea `Order` (`PENDING`) + `OrderItem`s congelados, abre sesión en Stripe (`metadata.orderId`) y devuelve `{ url, orderId }`. |
+| `POST` | `/api/checkout/cancel` | `CUSTOMER` | Elimina la orden `PENDING` propia asociada a la sesión cancelada sin modificar el carrito. |
+| `POST` | `/api/webhooks/stripe` | Stripe (firma) | Recibe body crudo (`express.raw`), verifica firma, pasa la `Order` de `PENDING` a `PAID` y vacía el carrito del usuario en una transacción idempotente (o elimina la `PENDING` si expira/falla). |
 | `GET` | `/api/orders` | `CUSTOMER` | Lista solo las órdenes propias con `status = 'PAID'` (más recientes primero). |
 | `GET` | `/api/orders/:id` | `CUSTOMER` | Detalle de una orden propia con `status = 'PAID'` y sus `order_items`. |
 
@@ -298,8 +299,8 @@ flowchart TD
 | 2 | **Admin de productos** | El admin crea, edita, activa y archiva productos con imagen. | `storage.ts` (disco local, valida tipo, tamaño y firma), `/api/admin/products`, `unit.test.ts` + `adminProducts.test.ts` | `AdminProductsPage` | ✅ Hecha (`95091a2` + tests `4fffbb4`) · [etapa-2](etapas/etapa-2.md) |
 | 3 | **Catálogo cliente** | El cliente ve productos activos, busca por nombre y abre el detalle (el `ADMIN` también puede previsualizar el catálogo sin carrito). | `GET /api/products` (búsqueda sin tildes + paginación acotada), `GET /api/products/:id`, `products.test.ts`, `seedDemo.ts` | `CatalogPage`, `ProductDetailPage` | ✅ Hecha (`a5f86d7` + `96ab369`) · [etapa-3](etapas/etapa-3.md) |
 | 4 | **Carrito en BD** | El cliente agrega, cambia cantidades, quita productos y ve subtotales y total. | `/api/cart/*` con precios y `active` leídos de la BD, `cart.test.ts` | `CartPage` | ✅ Hecha · [etapa-4](etapas/etapa-4.md) |
-| 5 | **Stripe + Webhook + Órdenes** | El cliente paga en modo test y ve sus órdenes pagadas. | `POST /api/checkout`, `POST /api/webhooks/stripe` (idempotente), `/api/orders/*`, `checkout.test.ts` | Botón pagar, `/checkout/success`, `/checkout/cancel`, `OrdersPage`, `OrderDetailPage` | ⏳ Siguiente |
-| 6 | **Opcionales** | Proyecto listo para entregar y defender. | MinIO (S3), OpenAPI/Swagger (`/api/docs`) | Pulido responsive | ⬜ Pendiente |
+| 5 | **Stripe + Webhook + Órdenes** | El cliente paga en modo test y ve sus órdenes pagadas. | `POST /api/checkout`, `POST /api/checkout/cancel`, `POST /api/webhooks/stripe` (idempotente), `/api/orders/*`, `checkout.test.ts` | Botón pagar, `/checkout/success`, `/checkout/cancel`, `OrdersPage`, `OrderDetailPage` | ✅ Hecha · [etapa-5](etapas/etapa-5.md) |
+| 6 | **Opcionales** | Proyecto listo para entregar y defender. | MinIO (S3), OpenAPI/Swagger (`/api/docs`) | Pulido responsive | ⏳ Siguiente |
 
 > Las etapas **1 a 5 cubren todos los requisitos obligatorios** de la letra más los tests automatizados de cada módulo. La etapa 6 suma los opcionales finales y el README definitivo, así que si falta tiempo se puede recortar sin dejar el producto incompleto.
 

@@ -6,6 +6,8 @@ import { authRouter } from './routes/auth.js';
 import { productsRouter } from './routes/products.js';
 import { adminProductsRouter } from './routes/adminProducts.js';
 import { cartRouter } from './routes/cart.js';
+import { checkoutRouter, stripeWebhookHandler } from './routes/checkout.js';
+import { ordersRouter } from './routes/orders.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.js';
 
 export function createApp() {
@@ -18,6 +20,13 @@ export function createApp() {
       origin: frontendUrl,
       credentials: true,
     }),
+  );
+
+  // El webhook de Stripe DEBE ir antes de `express.json()` para verificar la firma con el body crudo
+  app.post(
+    '/api/webhooks/stripe',
+    express.raw({ type: 'application/json' }),
+    stripeWebhookHandler,
   );
 
   app.use(cookieParser());
@@ -34,6 +43,8 @@ export function createApp() {
   app.use('/api/products', productsRouter);
   app.use('/api/admin/products', adminProductsRouter);
   app.use('/api/cart', cartRouter);
+  app.use('/api/checkout', checkoutRouter);
+  app.use('/api/orders', ordersRouter);
 
   // Manejo uniforme de rutas inexistentes y errores (siempre al final)
   app.use(notFoundHandler);
