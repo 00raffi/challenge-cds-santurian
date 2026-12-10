@@ -168,7 +168,7 @@ export function CartPage({ onCartChange }: CartPageProps) {
                       <span>{item.quantity}</span>
                       <button
                         type="button"
-                        disabled={busy || !item.active}
+                        disabled={busy || !item.active || item.quantity >= 99}
                         onClick={() => handleUpdateQuantity(item.productId, item.quantity + 1)}
                         aria-label={`Aumentar cantidad de ${item.name}`}
                       >

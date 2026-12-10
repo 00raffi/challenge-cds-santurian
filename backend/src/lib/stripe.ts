@@ -18,12 +18,15 @@ export interface CreateCheckoutSessionInput {
 let cachedClient: Stripe | null = null;
 let cachedKey: string | null = null;
 
+const PLACEHOLDER_STRIPE_KEYS = new Set(['sk_test_reemplazar', 'rk_test_reemplazar']);
+const PLACEHOLDER_WEBHOOK_SECRETS = new Set(['whsec_reemplazar']);
+
 /**
  * Devuelve una instancia única del cliente de Stripe inicializada bajo demanda.
  */
 export function getStripeClient(): Stripe {
   const apiKey = process.env.STRIPE_SECRET_KEY?.trim();
-  if (!apiKey) {
+  if (!apiKey || PLACEHOLDER_STRIPE_KEYS.has(apiKey)) {
     throw new AppError(
       500,
       'STRIPE_NOT_CONFIGURED',
@@ -80,7 +83,7 @@ export const stripeService = {
 
   constructWebhookEvent(rawBody: Buffer, signature: string): Stripe.Event {
     const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
-    if (!webhookSecret) {
+    if (!webhookSecret || PLACEHOLDER_WEBHOOK_SECRETS.has(webhookSecret)) {
       throw new AppError(
         500,
         'STRIPE_NOT_CONFIGURED',

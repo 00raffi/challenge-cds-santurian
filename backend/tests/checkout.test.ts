@@ -293,7 +293,19 @@ describe('Etapa 5 — Stripe Checkout, Webhook y Órdenes', () => {
     expect(await prisma.order.count()).toBe(0);
     expect((await customer.get('/api/cart')).body.totalItems).toBe(2);
 
-    // Caso C: fallo al crear la sesión en Stripe
+    // Caso C: clave placeholder sin reemplazar devuelve 500 STRIPE_NOT_CONFIGURED
+    const originalKey = process.env.STRIPE_SECRET_KEY;
+    process.env.STRIPE_SECRET_KEY = 'sk_test_reemplazar';
+    try {
+      const unconfiguredRes = await customer.post('/api/checkout');
+      expect(unconfiguredRes.status).toBe(500);
+      expect(unconfiguredRes.body.error.code).toBe('STRIPE_NOT_CONFIGURED');
+      expect(await prisma.order.count()).toBe(0);
+    } finally {
+      process.env.STRIPE_SECRET_KEY = originalKey;
+    }
+
+    // Caso D: fallo al crear la sesión en Stripe
     vi.spyOn(stripeService, 'createCheckoutSession').mockRejectedValueOnce(
       new Error('Stripe API down'),
     );

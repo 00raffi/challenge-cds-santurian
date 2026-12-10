@@ -192,7 +192,7 @@ describe('Etapa 4 — Carrito en BD (/api/cart)', () => {
     expect(removeArchived.body.hasUnavailableItems).toBe(false);
   });
 
-  it('rechaza cantidades menores a 1 en POST y PATCH (400)', async () => {
+  it('rechaza cantidades fuera de rango (1..99) en POST y PATCH (400)', async () => {
     const customer = await registerCustomerAgent();
     const product = await seedProduct({ name: 'Cuaderno', priceCents: 900 });
 
@@ -202,12 +202,30 @@ describe('Etapa 4 — Carrito en BD (/api/cart)', () => {
     expect(badPost.status).toBe(400);
     expect(badPost.body.error.code).toBe('VALIDATION_ERROR');
 
+    const overMaxPost = await customer
+      .post('/api/cart/items')
+      .send({ productId: product.id, quantity: 100 });
+    expect(overMaxPost.status).toBe(400);
+    expect(overMaxPost.body.error.code).toBe('VALIDATION_ERROR');
+
     await customer.post('/api/cart/items').send({ productId: product.id, quantity: 1 });
+
+    const overAccumulatedPost = await customer
+      .post('/api/cart/items')
+      .send({ productId: product.id, quantity: 99 });
+    expect(overAccumulatedPost.status).toBe(400);
+    expect(overAccumulatedPost.body.error.code).toBe('VALIDATION_ERROR');
 
     const badPatch = await customer
       .patch(`/api/cart/items/${product.id}`)
       .send({ quantity: 0 });
     expect(badPatch.status).toBe(400);
     expect(badPatch.body.error.code).toBe('VALIDATION_ERROR');
+
+    const overMaxPatch = await customer
+      .patch(`/api/cart/items/${product.id}`)
+      .send({ quantity: 100 });
+    expect(overMaxPatch.status).toBe(400);
+    expect(overMaxPatch.body.error.code).toBe('VALIDATION_ERROR');
   });
 });

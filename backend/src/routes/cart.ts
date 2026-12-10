@@ -6,6 +6,8 @@ import { AppError } from '../middlewares/error.js';
 
 export const cartRouter = Router();
 
+export const MAX_CART_ITEM_QUANTITY = 99;
+
 // El carrito es exclusivo para usuarios con rol CUSTOMER
 cartRouter.use(requireAuth, requireRole('CUSTOMER'));
 
@@ -20,6 +22,22 @@ function parseProductIdParam(raw: string): number {
 function parsePositiveInt(raw: unknown, message: string): number {
   if (typeof raw !== 'number' || !Number.isSafeInteger(raw) || raw < 1) {
     throw new AppError(400, 'VALIDATION_ERROR', message);
+  }
+  return raw;
+}
+
+function parseQuantity(raw: unknown): number {
+  if (
+    typeof raw !== 'number' ||
+    !Number.isSafeInteger(raw) ||
+    raw < 1 ||
+    raw > MAX_CART_ITEM_QUANTITY
+  ) {
+    throw new AppError(
+      400,
+      'VALIDATION_ERROR',
+      `La cantidad debe ser un número entero entre 1 y ${MAX_CART_ITEM_QUANTITY}`,
+    );
   }
   return raw;
 }
@@ -73,13 +91,7 @@ cartRouter.post('/items', async (req, res, next) => {
     const userId = req.user!.id;
     const body = req.body ?? {};
     const productId = parsePositiveInt(body.productId, 'ID de producto inválido');
-    const quantity =
-      body.quantity === undefined
-        ? 1
-        : parsePositiveInt(
-            body.quantity,
-            'La cantidad debe ser un número entero mayor o igual a 1',
-          );
+    const quantity = body.quantity === undefined ? 1 : parseQuantity(body.quantity);
 
     const product = await prisma.product.findUnique({ where: { id: productId } });
     if (!product) {
@@ -87,6 +99,17 @@ cartRouter.post('/items', async (req, res, next) => {
     }
     if (!product.active) {
       throw new AppError(400, 'PRODUCT_UNAVAILABLE', 'El producto no está disponible');
+    }
+
+    const existing = await prisma.cartItem.findUnique({
+      where: { userId_productId: { userId, productId } },
+    });
+    if ((existing?.quantity ?? 0) + quantity > MAX_CART_ITEM_QUANTITY) {
+      throw new AppError(
+        400,
+        'VALIDATION_ERROR',
+        `No podés superar las ${MAX_CART_ITEM_QUANTITY} unidades de un mismo producto`,
+      );
     }
 
     await prisma.cartItem.upsert({
@@ -107,10 +130,7 @@ cartRouter.patch('/items/:productId', async (req, res, next) => {
   try {
     const userId = req.user!.id;
     const productId = parseProductIdParam(req.params.productId);
-    const quantity = parsePositiveInt(
-      req.body?.quantity,
-      'La cantidad debe ser un número entero mayor o igual a 1',
-    );
+    const quantity = parseQuantity(req.body?.quantity);
 
     const existing = await prisma.cartItem.findUnique({
       where: { userId_productId: { userId, productId } },

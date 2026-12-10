@@ -130,9 +130,9 @@ export function ProductDetailPage({ canShop, onCartChange }: ProductDetailPagePr
                     <span>{quantity}</span>
                     <button
                       type="button"
-                      disabled={adding}
+                      disabled={adding || quantity >= 99}
                       onClick={() => {
-                        setQuantity((q) => q + 1);
+                        setQuantity((q) => Math.min(99, q + 1));
                         setAddedToCart(false);
                       }}
                       aria-label="Aumentar cantidad"

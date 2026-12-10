@@ -467,7 +467,7 @@ export const openApiSpec: JsonObject = {
                 required: ['productId'],
                 properties: {
                   productId: { type: 'integer', minimum: 1, example: 1 },
-                  quantity: { type: 'integer', minimum: 1, default: 1, example: 1 },
+                  quantity: { type: 'integer', minimum: 1, maximum: 99, default: 1, example: 1 },
                 },
               },
             },
@@ -498,7 +498,7 @@ export const openApiSpec: JsonObject = {
                 type: 'object',
                 required: ['quantity'],
                 properties: {
-                  quantity: { type: 'integer', minimum: 1, example: 3 },
+                  quantity: { type: 'integer', minimum: 1, maximum: 99, example: 3 },
                 },
               },
             },
