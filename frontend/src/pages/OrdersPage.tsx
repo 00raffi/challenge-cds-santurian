@@ -32,62 +32,67 @@ export function OrdersPage() {
   }, []);
 
   return (
-    <div className="stack">
-      <div className="row-between">
-        <h2 style={{ margin: 0 }}>Mis órdenes</h2>
-        <Link to="/" className="btn btn-secondary">
-          ← Ir al catálogo
-        </Link>
+    <div className="page-container">
+      <div className="page-header row-between">
+        <h1 className="page-heading">MIS ÓRDENES</h1>
       </div>
 
-      {error && <div className="error">{error}</div>}
+      <div className="stack-md">
+        {error && (
+          <div className="alert-red" role="alert">
+            {error}
+          </div>
+        )}
 
-      {loading ? (
-        <div className="card">
-          <p className="muted" style={{ margin: 0 }}>
-            Cargando órdenes...
-          </p>
-        </div>
-      ) : orders.length === 0 ? (
-        <div className="card stack">
-          <p className="muted" style={{ margin: 0 }}>
-            Todavía no tenés órdenes pagadas.
-          </p>
-          <div>
-            <Link to="/" className="btn">
+        {loading ? (
+          <section className="sharp-box">
+            <p className="muted-text">Cargando órdenes...</p>
+          </section>
+        ) : error ? null : orders.length === 0 ? (
+          <section className="sharp-box row-between">
+            <p className="muted-text">Todavía no tenés órdenes pagadas.</p>
+            <Link to="/" className="btn btn--primary">
               Explorar catálogo
             </Link>
-          </div>
-        </div>
-      ) : (
-        <section className="stack">
-          {orders.map((order) => (
-            <article key={order.id} className="card order-card">
-              <div className="row-between">
-                <div className="row">
-                  <strong>Orden #{order.id}</strong>
-                  <span className="badge badge-active">Pagada</span>
+          </section>
+        ) : (
+          <section className="stack-md">
+            {orders.map((order) => (
+              <article key={order.id} className="sharp-box stack-sm">
+                <div className="row-between">
+                  <div className="list-row-title-line">
+                    <strong className="order-card-id">ORDEN #{order.id}</strong>
+                    <span className="tag-paid">
+                      {order.status === 'PAID' ? 'Pagada' : order.status}
+                    </span>
+                  </div>
+                  <span className="muted-sm">{formatDateTime(order.createdAt)}</span>
                 </div>
-                <span className="muted">{formatDateTime(order.createdAt)}</span>
-              </div>
 
-              <div className="row-between">
-                <p className="muted" style={{ margin: 0 }}>
-                  {order.totalItems} {order.totalItems === 1 ? 'unidad' : 'unidades'} ·{' '}
-                  {order.items.map((item) => `${item.productName} ×${item.quantity}`).join(', ')}
-                </p>
+                <div className="row-between">
+                  <p className="order-card-summary">
+                    {order.totalItems} {order.totalItems === 1 ? 'unidad' : 'unidades'} ·{' '}
+                    {order.items
+                      .map((item) => `${item.productName} ×${item.quantity}`)
+                      .join(', ')}
+                  </p>
 
-                <div className="row">
-                  <strong>{formatUsd(order.totalCents)}</strong>
-                  <Link to={`/orders/${order.id}`} className="btn btn-secondary btn-sm">
-                    Ver detalle
-                  </Link>
+                  <div className="row-actions">
+                    <strong className="order-card-total">{formatUsd(order.totalCents)}</strong>
+                    <Link
+                      to={`/orders/${order.id}`}
+                      className="btn-plain"
+                      aria-label={`Ver detalle de la orden #${order.id}`}
+                    >
+                      Ver detalle →
+                    </Link>
+                  </div>
                 </div>
-              </div>
-            </article>
-          ))}
-        </section>
-      )}
+              </article>
+            ))}
+          </section>
+        )}
+      </div>
     </div>
   );
 }

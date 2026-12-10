@@ -23,7 +23,10 @@ export function OrderDetailPage() {
     api
       .getOrder(orderId)
       .then((res) => {
-        if (!cancelled) setOrder(res.order);
+        if (!cancelled) {
+          setOrder(res.order);
+          document.title = `Orden #${res.order.id} | TIENDA`;
+        }
       })
       .catch((err) => {
         if (!cancelled) {
@@ -40,50 +43,54 @@ export function OrderDetailPage() {
   }, [id]);
 
   return (
-    <div className="stack">
-      <div className="row-between">
-        <Link to="/orders" className="btn btn-secondary">
+    <div className="page-container">
+      <div className="page-header row-between">
+        <Link to="/orders" className="btn-plain">
           ← Volver a mis órdenes
         </Link>
       </div>
 
       {loading ? (
-        <div className="card">
-          <p className="muted" style={{ margin: 0 }}>
-            Cargando detalle de la orden...
-          </p>
-        </div>
+        <section className="sharp-box">
+          <p className="muted-text">Cargando detalle de la orden...</p>
+        </section>
       ) : error || !order ? (
-        <div className="error">{error || 'Orden no encontrada'}</div>
+        <div className="alert-red" role="alert">
+          {error || 'Orden no encontrada'}
+        </div>
       ) : (
-        <section className="card stack">
-          <div className="row-between">
-            <div className="row">
-              <h2 style={{ margin: 0 }}>Orden #{order.id}</h2>
-              <span className="badge badge-active">Pagada</span>
+        <section className="sharp-box">
+          <div className="order-detail-header row-between">
+            <div className="list-row-title-line">
+              <h1 className="page-heading">ORDEN #{order.id}</h1>
+              <span className="tag-paid">
+                {order.status === 'PAID' ? 'Pagada' : order.status}
+              </span>
             </div>
-            <span className="muted">{formatDateTime(order.createdAt)}</span>
+            <span className="muted-sm">{formatDateTime(order.createdAt)}</span>
           </div>
 
-          <div className="stack">
+          <div>
             {order.items.map((item) => (
-              <div key={item.id} className="order-item-row">
+              <div key={item.id} className="order-detail-item">
                 <div>
-                  <strong>{item.productName}</strong>
-                  <p className="muted" style={{ margin: '0.15rem 0 0' }}>
+                  <div className="text-strong">{item.productName}</div>
+                  <div className="list-row-sub">
                     {formatUsd(item.unitPriceCents)} × {item.quantity}
-                  </p>
+                  </div>
                 </div>
-                <strong>{formatUsd(item.subtotalCents)}</strong>
+                <strong className="text-strong">{formatUsd(item.subtotalCents)}</strong>
               </div>
             ))}
           </div>
 
-          <div className="order-detail-total">
-            <span className="muted">
+          <div className="order-detail-total row-between">
+            <span className="muted-sm">
               {order.totalItems} {order.totalItems === 1 ? 'unidad' : 'unidades'} · Total pagado
             </span>
-            <span className="cart-total">{formatUsd(order.totalCents)}</span>
+            <span className="text-total" style={{ margin: 0 }}>
+              {formatUsd(order.totalCents)}
+            </span>
           </div>
         </section>
       )}

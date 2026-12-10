@@ -1,10 +1,8 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { prisma } from '../src/lib/prisma.js';
-import { UPLOADS_DIR } from '../src/lib/storage.js';
+import { getS3Bucket } from '../src/lib/storage.js';
 import {
   createAdminUser,
   resetDb,
@@ -60,7 +58,7 @@ describe('Etapa 2 — Panel Admin de Productos (/api/admin/products)', () => {
     expect(forbiddenPost.body.error.code).toBe('FORBIDDEN');
   });
 
-  it('crea producto con imagen válida, normaliza nameSearch y sirve la imagen en /uploads', async () => {
+  it('crea producto con imagen válida, normaliza nameSearch y sirve la imagen desde MinIO', async () => {
     const admin = await loginAsAdmin();
 
     const createRes = await admin
@@ -77,14 +75,16 @@ describe('Etapa 2 — Panel Admin de Productos (/api/admin/products)', () => {
       priceCents: 1999,
       active: true,
     });
-    expect(createRes.body.product.imageUrl).toMatch(/^\/uploads\/.+\.png$/);
+    expect(createRes.body.product.imageUrl).toMatch(
+      new RegExp(`^http://localhost:9000/${getS3Bucket()}/.+\\.png$`),
+    );
 
     const inDb = await prisma.product.findUnique({ where: { id: createRes.body.product.id } });
     expect(inDb?.nameSearch).toBe('cafe termico');
 
-    const imgRes = await request(app).get(createRes.body.product.imageUrl);
+    const imgRes = await fetch(createRes.body.product.imageUrl);
     expect(imgRes.status).toBe(200);
-    expect(Buffer.from(imgRes.body)).toEqual(VALID_PNG_BUFFER);
+    expect(Buffer.from(await imgRes.arrayBuffer())).toEqual(VALID_PNG_BUFFER);
   });
 
   it('rechaza creación sin imagen y con archivo de texto renombrado a .jpg', async () => {
@@ -139,7 +139,7 @@ describe('Etapa 2 — Panel Admin de Productos (/api/admin/products)', () => {
       .attach('image', VALID_PNG_BUFFER, { filename: 'vieja.png', contentType: 'image/png' });
 
     const productId = created.body.product.id;
-    const oldImageKey = path.basename(created.body.product.imageUrl);
+    const oldImageUrl = created.body.product.imageUrl as string;
 
     const updated = await admin
       .put(`/api/admin/products/${productId}`)
@@ -156,13 +156,14 @@ describe('Etapa 2 — Panel Admin de Productos (/api/admin/products)', () => {
       priceCents: 6500,
       active: false,
     });
-    expect(updated.body.product.imageUrl).toMatch(/^\/uploads\/.+\.jpg$/);
+    expect(updated.body.product.imageUrl).toMatch(
+      new RegExp(`^http://localhost:9000/${getS3Bucket()}/.+\\.jpg$`),
+    );
 
-    // La imagen anterior fue eliminada del disco y la nueva se sirve correctamente
-    await expect(fs.access(path.join(UPLOADS_DIR, oldImageKey))).rejects.toMatchObject({
-      code: 'ENOENT',
-    });
-    const newImgRes = await request(app).get(updated.body.product.imageUrl);
+    // La imagen anterior fue eliminada de MinIO y la nueva se sirve correctamente
+    const oldImgRes = await fetch(oldImageUrl);
+    expect(oldImgRes.status).toBe(404);
+    const newImgRes = await fetch(updated.body.product.imageUrl);
     expect(newImgRes.status).toBe(200);
   });
 

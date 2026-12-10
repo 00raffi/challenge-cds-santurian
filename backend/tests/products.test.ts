@@ -70,7 +70,7 @@ describe('Etapa 3 — Catálogo de Productos (/api/products)', () => {
       id: active.id,
       name: 'Mochila Urbana',
       priceCents: 4500,
-      imageUrl: '/uploads/test-image.png',
+      imageUrl: 'http://localhost:9000/products-test/test-image.png',
       active: true,
     });
   });

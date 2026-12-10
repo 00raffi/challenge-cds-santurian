@@ -36,7 +36,10 @@ export function ProductDetailPage({ canShop, onCartChange }: ProductDetailPagePr
     api
       .getProduct(productId)
       .then((res) => {
-        if (!cancelled) setProduct(res.product);
+        if (!cancelled) {
+          setProduct(res.product);
+          document.title = `${res.product.name} | TIENDA`;
+        }
       })
       .catch((err) => {
         if (!cancelled) {
@@ -71,70 +74,67 @@ export function ProductDetailPage({ canShop, onCartChange }: ProductDetailPagePr
   }
 
   return (
-    <div className="stack">
-      <div>
-        <Link to="/" className="btn btn-secondary">
+    <div className="page-container page-container--wide">
+      <div className="page-header row-between">
+        <Link to="/" className="btn-plain">
           ← Volver al catálogo
         </Link>
       </div>
 
       {loading ? (
-        <div className="card">
-          <p className="muted" style={{ margin: 0 }}>
-            Cargando producto...
-          </p>
+        <div className="sharp-box">
+          <p className="muted-text">Cargando producto...</p>
         </div>
       ) : error || !product ? (
-        <div className="card stack">
-          <div className="error">{error || 'Producto no encontrado'}</div>
-          <div>
-            <Link to="/" className="btn">
-              Ir al catálogo
-            </Link>
-          </div>
+        <div className="sharp-box row-between">
+          <p className="muted-text">{error || 'Producto no encontrado'}</p>
+          <Link to="/" className="btn btn--primary">
+            Ir al catálogo
+          </Link>
         </div>
       ) : (
-        <article className="card product-detail">
+        <article className="product-detail-box">
           <div className="product-detail-media">
-            <img className="product-detail-img" src={product.imageUrl} alt={product.name} />
+            <img
+              className="product-detail-img"
+              src={product.imageUrl}
+              alt={product.name}
+              width={800}
+              height={600}
+              {...({ fetchpriority: 'high' } as Record<string, string>)}
+            />
           </div>
 
           <div className="product-detail-info">
-            <h2 style={{ margin: 0 }}>{product.name}</h2>
-            <p className="product-detail-price">{formatUsd(product.priceCents)}</p>
-            <p className="product-detail-desc">{product.description}</p>
+            <div className="stack-sm">
+              <h1 className="detail-title">{product.name}</h1>
+              <p className="product-detail-price">{formatUsd(product.priceCents)}</p>
+              <p className="product-detail-desc">{product.description}</p>
+            </div>
 
             {canShop && (
-              <div className="stack" style={{ marginTop: '0.5rem' }}>
-                <div className="row">
-                  <div className="qty-control" aria-label="Cantidad">
+              <div className="stack-sm" style={{ paddingTop: 8 }}>
+                <div className="product-detail-buy-row">
+                  <div className="qty-stepper qty-stepper--lg" role="group" aria-label="Cantidad">
                     <button
                       type="button"
-                      className="btn btn-secondary btn-sm"
                       disabled={adding || quantity <= 1}
-                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                      onClick={() => {
+                        setQuantity((q) => Math.max(1, q - 1));
+                        setAddedToCart(false);
+                      }}
                       aria-label="Disminuir cantidad"
                     >
                       −
                     </button>
-                    <input
-                      type="number"
-                      min={1}
-                      step={1}
-                      className="qty-input"
-                      value={quantity}
-                      disabled={adding}
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
-                        setQuantity(Number.isInteger(val) && val >= 1 ? val : 1);
-                      }}
-                      aria-label="Cantidad a agregar"
-                    />
+                    <span>{quantity}</span>
                     <button
                       type="button"
-                      className="btn btn-secondary btn-sm"
                       disabled={adding}
-                      onClick={() => setQuantity((q) => q + 1)}
+                      onClick={() => {
+                        setQuantity((q) => q + 1);
+                        setAddedToCart(false);
+                      }}
                       aria-label="Aumentar cantidad"
                     >
                       +
@@ -143,7 +143,7 @@ export function ProductDetailPage({ canShop, onCartChange }: ProductDetailPagePr
 
                   <button
                     type="button"
-                    className="btn"
+                    className="btn btn--primary"
                     disabled={adding}
                     onClick={handleAddToCart}
                   >
@@ -151,13 +151,17 @@ export function ProductDetailPage({ canShop, onCartChange }: ProductDetailPagePr
                   </button>
                 </div>
 
-                {cartError && <div className="error">{cartError}</div>}
+                {cartError && (
+                  <div className="alert-red" role="alert">
+                    {cartError}
+                  </div>
+                )}
 
                 {addedToCart && (
-                  <div className="success row-between">
+                  <div className="detail-added-bar row-between" role="status">
                     <span>Producto agregado al carrito.</span>
-                    <Link to="/cart" className="btn btn-secondary btn-sm">
-                      Ver carrito
+                    <Link to="/cart" className="btn-plain">
+                      Ver carrito →
                     </Link>
                   </div>
                 )}

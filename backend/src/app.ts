@@ -1,7 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import { UPLOADS_DIR } from './lib/storage.js';
+import swaggerUi from 'swagger-ui-express';
+import { openApiSpec } from './lib/openapi.js';
 import { authRouter } from './routes/auth.js';
 import { productsRouter } from './routes/products.js';
 import { adminProductsRouter } from './routes/adminProducts.js';
@@ -32,12 +33,15 @@ export function createApp() {
   app.use(cookieParser());
   app.use(express.json());
 
-  // Sirve las imágenes subidas en disco local (en Etapa 6 pasarán a MinIO/S3)
-  app.use('/uploads', express.static(UPLOADS_DIR));
-
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
   });
+
+  // Documentación OpenAPI 3.0 y Swagger UI (pública para consultar el contrato de la API)
+  app.get('/api/docs.json', (_req, res) => {
+    res.json(openApiSpec);
+  });
+  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
   app.use('/api/auth', authRouter);
   app.use('/api/products', productsRouter);

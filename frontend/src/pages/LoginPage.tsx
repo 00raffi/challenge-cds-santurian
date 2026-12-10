@@ -13,6 +13,8 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const isRegister = mode === 'register';
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError('');
@@ -31,85 +33,104 @@ export function LoginPage({ onAuthSuccess }: LoginPageProps) {
     }
   }
 
-  function switchMode(nextMode: 'login' | 'register') {
-    setMode(nextMode);
+  function toggleMode() {
+    setMode(isRegister ? 'login' : 'register');
     setError('');
   }
 
   return (
-    <main className="auth-container">
-      <div className="card">
-        <h1 style={{ marginTop: 0 }}>Tienda CDS</h1>
-        <p className="muted">Iniciá sesión o creá tu cuenta para ingresar.</p>
+    <main className="login-screen">
+      <h1 className="login-brand">TIENDA</h1>
 
-        <div className="tabs">
-          <button
-            type="button"
-            className={mode === 'login' ? 'btn' : 'btn btn-secondary'}
-            onClick={() => switchMode('login')}
-          >
-            Iniciar sesión
-          </button>
-          <button
-            type="button"
-            className={mode === 'register' ? 'btn' : 'btn btn-secondary'}
-            onClick={() => switchMode('register')}
-          >
-            Registrarse
-          </button>
-        </div>
-
-        <form className="form" onSubmit={handleSubmit}>
-          {mode === 'register' && (
-            <div className="field">
-              <label htmlFor="name">Nombre</label>
+      <div className="login-form-wrap">
+        <form className="login-form" onSubmit={handleSubmit}>
+          {isRegister && (
+            <div>
+              <label className="login-label" htmlFor="name">
+                NOMBRE
+              </label>
               <input
                 id="name"
+                name="name"
                 type="text"
+                className="sharp-input sharp-input--lg"
+                placeholder="Customer 1"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
                 minLength={2}
+                autoComplete="name"
+                enterKeyHint="next"
               />
             </div>
           )}
 
-          <div className="field">
-            <label htmlFor="username">Usuario (nickname)</label>
+          <div>
+            <label className="login-label" htmlFor="username">
+              USUARIO
+            </label>
             <input
               id="username"
+              name="username"
               type="text"
+              className="sharp-input sharp-input--lg"
+              placeholder="customer1"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
               minLength={3}
               autoComplete="username"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              enterKeyHint="next"
             />
           </div>
 
-          <div className="field">
-            <label htmlFor="password">Contraseña</label>
+          <div>
+            <label className="login-label" htmlFor="password">
+              CONTRASEÑA
+            </label>
+            {isRegister && (
+              <p id="password-hint" className="login-hint">
+                Mínimo 8 caracteres.
+              </p>
+            )}
             <input
               id="password"
+              name="password"
               type="password"
+              className="sharp-input sharp-input--lg"
+              placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
               minLength={8}
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              autoComplete={isRegister ? 'new-password' : 'current-password'}
+              aria-describedby={isRegister ? 'password-hint' : undefined}
+              enterKeyHint="done"
             />
-            {mode === 'register' && <span className="muted">Mínimo 8 caracteres.</span>}
           </div>
 
-          {error && <div className="error">{error}</div>}
+          {error && (
+            <div className="login-error" role="alert">
+              {error}
+            </div>
+          )}
 
-          <button className="btn" type="submit" disabled={submitting}>
-            {submitting
-              ? 'Procesando...'
-              : mode === 'login'
-                ? 'Entrar'
-                : 'Crear cuenta'}
-          </button>
+          <div className="login-actions stack-sm">
+            <button className="btn btn--dark" type="submit" disabled={submitting}>
+              {submitting ? 'PROCESANDO...' : isRegister ? 'CREAR CUENTA' : 'ENTRAR'}
+            </button>
+
+            <div>
+              <button type="button" className="login-switch-btn" onClick={toggleMode}>
+                {isRegister
+                  ? '¿Ya tenés cuenta? Iniciar sesión'
+                  : '¿No tenés cuenta? Registrarse'}
+              </button>
+            </div>
+          </div>
         </form>
       </div>
     </main>

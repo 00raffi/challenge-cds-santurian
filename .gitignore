@@ -1,7 +1,6 @@
 node_modules/
 dist/
 .env
-backend/uploads/
 *.tsbuildinfo
 *.log
 .DS_Store

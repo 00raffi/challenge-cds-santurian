@@ -1,12 +1,10 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { normalizeSearch } from '../src/lib/text.js';
 import {
   deleteProductImage,
   getImageUrl,
+  getS3Bucket,
   saveProductImage,
-  UPLOADS_DIR,
 } from '../src/lib/storage.js';
 import { AppError } from '../src/middlewares/error.js';
 import { VALID_JPG_BUFFER, VALID_PNG_BUFFER, VALID_WEBP_BUFFER } from './helpers.js';
@@ -19,8 +17,8 @@ describe('Unit — normalizeSearch', () => {
   });
 });
 
-describe('Unit — storage.ts', () => {
-  it('guarda imágenes PNG, JPG y WebP válidas y permite borrarlas', async () => {
+describe('Unit — storage.ts (MinIO / S3)', () => {
+  it('sube imágenes PNG, JPG y WebP válidas a MinIO, devuelve URL pública y permite borrarlas', async () => {
     const cases = [
       { buffer: VALID_PNG_BUFFER, mimetype: 'image/png', ext: '.png' },
       { buffer: VALID_JPG_BUFFER, mimetype: 'image/jpeg', ext: '.jpg' },
@@ -30,13 +28,17 @@ describe('Unit — storage.ts', () => {
     for (const item of cases) {
       const key = await saveProductImage(item);
       expect(key.endsWith(item.ext)).toBe(true);
-      expect(getImageUrl(key)).toBe(`/uploads/${key}`);
 
-      const filePath = path.join(UPLOADS_DIR, key);
-      await expect(fs.access(filePath)).resolves.toBeUndefined();
+      const url = getImageUrl(key);
+      expect(url).toBe(`http://localhost:9000/${getS3Bucket()}/${key}`);
+
+      const res = await fetch(url);
+      expect(res.status).toBe(200);
+      expect(Buffer.from(await res.arrayBuffer())).toEqual(item.buffer);
 
       await deleteProductImage(key);
-      await expect(fs.access(filePath)).rejects.toMatchObject({ code: 'ENOENT' });
+      const deletedRes = await fetch(url);
+      expect(deletedRes.status).toBe(404);
     }
   });
 

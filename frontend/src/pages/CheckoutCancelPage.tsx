@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 
 export function CheckoutCancelPage() {
@@ -11,19 +11,30 @@ export function CheckoutCancelPage() {
     api.cancelCheckout(sessionId).catch(() => {});
   }, [sessionId]);
 
+  if (!sessionId) {
+    return <Navigate to="/cart" replace />;
+  }
+
   return (
-    <div className="card stack">
-      <div className="warning">
-        Pago cancelado. No se realizó ningún cobro y tu carrito sigue intacto.
+    <div className="page-container">
+      <div className="page-header row-between">
+        <h1 className="page-heading">CHECKOUT</h1>
       </div>
-      <div className="row">
-        <Link to="/cart" className="btn">
-          Volver al carrito
-        </Link>
-        <Link to="/" className="btn btn-secondary">
-          Ir al catálogo
-        </Link>
-      </div>
+
+      <section className="sharp-box stack-md">
+        <div className="checkout-cancel-banner" role="status">
+          Pago cancelado. No se realizó ningún cobro y tu carrito sigue intacto.
+        </div>
+
+        <div className="row-between">
+          <Link to="/" className="btn-plain">
+            ← Ir al catálogo
+          </Link>
+          <Link to="/cart" className="btn btn--primary">
+            Volver al carrito
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

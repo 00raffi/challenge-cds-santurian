@@ -87,136 +87,145 @@ export function CartPage({ onCartChange }: CartPageProps) {
   const items = cart?.items ?? [];
 
   return (
-    <div className="stack">
-      <div className="row-between">
-        <h2 style={{ margin: 0 }}>Mi Carrito</h2>
-        <Link to="/" className="btn btn-secondary">
-          ← Seguir comprando
-        </Link>
+    <div className="page-container">
+      <div className="page-header row-between">
+        <h1 className="page-heading">MI CARRITO</h1>
       </div>
 
-      {error && <div className="error">{error}</div>}
+      <div className="stack-md">
+        {error && (
+          <div className="alert-red" role="alert">
+            {error}
+          </div>
+        )}
 
-      {cart?.hasUnavailableItems && (
-        <div className="warning">
-          Hay productos no disponibles en tu carrito. Quitalos antes de avanzar al pago.
-        </div>
-      )}
+        {cart?.hasUnavailableItems && (
+          <div className="alert-red" role="alert">
+            Hay productos no disponibles en tu carrito. Quitalos antes de avanzar al pago.
+          </div>
+        )}
 
-      {loading ? (
-        <div className="card">
-          <p className="muted" style={{ margin: 0 }}>
-            Cargando carrito...
-          </p>
-        </div>
-      ) : items.length === 0 ? (
-        <div className="card stack">
-          <p className="muted" style={{ margin: 0 }}>
-            Tu carrito está vacío.
-          </p>
-          <div>
-            <Link to="/" className="btn">
+        {loading ? (
+          <section className="sharp-box">
+            <p className="muted-text">Cargando carrito...</p>
+          </section>
+        ) : error && !cart ? null : items.length === 0 ? (
+          <section className="sharp-box row-between">
+            <p className="muted-text">Tu carrito está vacío.</p>
+            <Link to="/" className="btn btn--primary">
               Ir al catálogo
             </Link>
-          </div>
-        </div>
-      ) : (
-        <>
-          <section className="card stack">
-            {items.map((item) => {
-              const busy = updatingId === item.productId;
-              return (
-                <div
-                  key={item.productId}
-                  className={`cart-row${item.active ? '' : ' cart-row-unavailable'}`}
-                >
-                  <img className="thumb" src={item.imageUrl} alt={item.name} />
-
-                  <div className="product-row-info">
-                    <div className="row">
-                      {item.active ? (
-                        <Link to={`/products/${item.productId}`} className="product-card-title">
-                          {item.name}
-                        </Link>
-                      ) : (
-                        <strong>{item.name}</strong>
-                      )}
-                      {!item.active && (
-                        <span className="badge badge-archived">No disponible</span>
-                      )}
-                    </div>
-                    <p className="muted" style={{ margin: '0.2rem 0 0' }}>
-                      {item.active
-                        ? `Precio unitario: ${formatUsd(item.unitPriceCents)}`
-                        : 'Este producto ya no está disponible y no se suma al total.'}
-                    </p>
-                  </div>
-
-                  <div className="qty-control" aria-label={`Cantidad de ${item.name}`}>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      disabled={busy || !item.active || item.quantity <= 1}
-                      onClick={() => handleUpdateQuantity(item.productId, item.quantity - 1)}
-                      aria-label={`Disminuir cantidad de ${item.name}`}
-                    >
-                      −
-                    </button>
-                    <span className="qty-value">{item.quantity}</span>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      disabled={busy || !item.active}
-                      onClick={() => handleUpdateQuantity(item.productId, item.quantity + 1)}
-                      aria-label={`Aumentar cantidad de ${item.name}`}
-                    >
-                      +
-                    </button>
-                  </div>
-
-                  {item.active && (
-                    <div className="cart-subtotal">
-                      <span className="muted" style={{ fontSize: '0.8rem' }}>
-                        Subtotal
-                      </span>
-                      <strong>{formatUsd(item.subtotalCents)}</strong>
-                    </div>
-                  )}
-
-                  <button
-                    type="button"
-                    className="btn btn-danger btn-sm"
-                    disabled={busy}
-                    onClick={() => handleRemove(item.productId)}
+          </section>
+        ) : (
+          <>
+            <section className="sharp-box">
+              {items.map((item) => {
+                const busy = updatingId === item.productId;
+                return (
+                  <div
+                    key={item.productId}
+                    className={`list-row${item.active ? '' : ' unavailable'}`}
                   >
-                    Quitar
-                  </button>
-                </div>
-              );
-            })}
-          </section>
+                    <img
+                      className="thumb"
+                      src={item.imageUrl}
+                      alt={item.name}
+                      width={80}
+                      height={80}
+                      loading="lazy"
+                    />
 
-          <section className="card cart-summary">
-            <div>
-              <p className="muted" style={{ margin: 0 }}>
-                {cart!.totalItems} {cart!.totalItems === 1 ? 'unidad' : 'unidades'} · Sin impuestos
-                ni envío
-              </p>
-              <p className="cart-total" style={{ margin: '0.25rem 0 0' }}>
-                Total: {formatUsd(cart!.totalCents)}
-              </p>
-            </div>
-            <button
-              type="button"
-              className="btn"
-              disabled={checkingOut || updatingId !== null || cart!.hasUnavailableItems}
-              onClick={handleCheckout}
-            >
-              {checkingOut ? 'Redirigiendo a Stripe...' : 'Pagar con Stripe'}
-            </button>
-          </section>
-        </>
-      )}
+                    <div className="list-row-info">
+                      <div className="list-row-title-line">
+                        {item.active ? (
+                          <Link
+                            to={`/products/${item.productId}`}
+                            className="list-row-name-link"
+                          >
+                            {item.name}
+                          </Link>
+                        ) : (
+                          <span className="text-strong">{item.name}</span>
+                        )}
+                        {!item.active && <span className="tag-unavailable">No disponible</span>}
+                      </div>
+                      <p className="list-row-sub">
+                        {item.active
+                          ? `Precio unitario: ${formatUsd(item.unitPriceCents)}`
+                          : 'Este producto ya no está disponible y no se suma al total.'}
+                      </p>
+                    </div>
+
+                    <div className="qty-stepper" role="group" aria-label={`Cantidad de ${item.name}`}>
+                      <button
+                        type="button"
+                        disabled={busy || !item.active || item.quantity <= 1}
+                        onClick={() => handleUpdateQuantity(item.productId, item.quantity - 1)}
+                        aria-label={`Disminuir cantidad de ${item.name}`}
+                      >
+                        −
+                      </button>
+                      <span>{item.quantity}</span>
+                      <button
+                        type="button"
+                        disabled={busy || !item.active}
+                        onClick={() => handleUpdateQuantity(item.productId, item.quantity + 1)}
+                        aria-label={`Aumentar cantidad de ${item.name}`}
+                      >
+                        +
+                      </button>
+                    </div>
+
+                    <div className="cart-subtotal">
+                      {item.active ? (
+                        <>
+                          <div className="cart-subtotal-label">Subtotal</div>
+                          <div className="text-strong">{formatUsd(item.subtotalCents)}</div>
+                        </>
+                      ) : (
+                        <div className="cart-subtotal-label">—</div>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      className="btn btn--danger"
+                      disabled={busy}
+                      onClick={() => handleRemove(item.productId)}
+                      aria-label={`Quitar ${item.name} del carrito`}
+                    >
+                      Quitar
+                    </button>
+                  </div>
+                );
+              })}
+            </section>
+
+            <section className="sharp-box row-between">
+              <div>
+                <p className="muted-sm">
+                  {cart!.totalItems} {cart!.totalItems === 1 ? 'unidad' : 'unidades'} · Sin
+                  impuestos ni envío
+                </p>
+                <p className="text-total">TOTAL: {formatUsd(cart!.totalCents)}</p>
+              </div>
+              <button
+                type="button"
+                className="btn btn--primary"
+                disabled={checkingOut || updatingId !== null || cart!.hasUnavailableItems}
+                onClick={handleCheckout}
+                title={
+                  cart!.hasUnavailableItems
+                    ? 'Quitá los productos no disponibles para continuar'
+                    : 'Continuar al pago con Stripe'
+                }
+              >
+                {checkingOut ? 'Redirigiendo a Stripe...' : 'Pagar con Stripe'}
+              </button>
+            </section>
+          </>
+        )}
+      </div>
     </div>
   );
 }

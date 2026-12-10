@@ -61,7 +61,8 @@ export function AdminProductsPage() {
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -129,172 +130,262 @@ export function AdminProductsPage() {
     }
   }
 
+  const isEditing = editingId !== null;
   const normalizedSearch = normalizeSearch(search);
   const filteredProducts = normalizedSearch
     ? products.filter((product) => normalizeSearch(product.name).includes(normalizedSearch))
     : products;
 
   return (
-    <div className="stack">
-      <section className="card">
-        <div className="row-between">
-          <h2 style={{ margin: 0 }}>
-            {editingId === null ? 'Nuevo producto' : `Editando producto #${editingId}`}
-          </h2>
-          {editingId !== null && (
-            <button type="button" className="btn btn-secondary" onClick={resetForm}>
-              Cancelar edición
-            </button>
+    <div className="page-container page-container--wide">
+      <div className="page-header row-between">
+        <h1 id="admin-product-form-heading" className="page-heading">
+          {isEditing ? `EDITANDO PRODUCTO #${editingId}` : 'NUEVO PRODUCTO'}
+        </h1>
+        {isEditing && (
+          <button type="button" className="btn-plain" onClick={resetForm}>
+            Cancelar edición
+          </button>
+        )}
+      </div>
+
+      <section className="sharp-box sharp-box--form" style={{ marginBottom: 28 }}>
+        <form onSubmit={handleSubmit} aria-labelledby="admin-product-form-heading">
+          <div className="admin-form-grid">
+            <div className="admin-form-col">
+              <div>
+                <label className="sharp-field-label" htmlFor="prod-name">
+                  Nombre
+                </label>
+                <input
+                  id="prod-name"
+                  name="name"
+                  type="text"
+                  className="sharp-input"
+                  placeholder="Ej. Auriculares Sony MDR-80"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                  minLength={2}
+                  maxLength={120}
+                />
+              </div>
+
+              <div className="admin-field-grow">
+                <label className="sharp-field-label" htmlFor="prod-desc">
+                  Descripción
+                </label>
+                <textarea
+                  id="prod-desc"
+                  name="description"
+                  rows={4}
+                  className="sharp-textarea"
+                  placeholder="Descripción del producto..."
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  required
+                  maxLength={1000}
+                />
+              </div>
+            </div>
+
+            <div className="admin-form-col-right">
+              <div className="admin-form-col">
+                <div>
+                  <label className="sharp-field-label" htmlFor="prod-price">
+                    Precio (USD)
+                  </label>
+                  <input
+                    id="prod-price"
+                    name="priceUsd"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.01"
+                    min="0.01"
+                    className="sharp-input"
+                    placeholder="30.00"
+                    value={priceUsd}
+                    onChange={(e) => setPriceUsd(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="file-field">
+                  <label className="sharp-field-label" htmlFor="prod-image">
+                    Imagen{isEditing ? ' (opcional)' : ''}
+                  </label>
+                  <div className="sharp-file-box">
+                    <span className="sharp-file-name">
+                      {imageFile ? imageFile.name : 'Seleccionar JPG, PNG o WebP...'}
+                    </span>
+                    <span className="sharp-file-action" aria-hidden="true">
+                      Elegir
+                    </span>
+                    <input
+                      ref={fileInputRef}
+                      id="prod-image"
+                      name="image"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="sharp-file-input"
+                      onChange={(e) => setImageFile(e.target.files?.[0] ?? null)}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="btn btn--primary"
+                disabled={submitting}
+              >
+                {submitting
+                  ? 'Guardando...'
+                  : isEditing
+                    ? 'Guardar cambios'
+                    : 'Crear producto'}
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <div className="alert-red" role="alert" style={{ marginTop: 18 }}>
+              {error}
+            </div>
           )}
-        </div>
-
-        <form className="form" style={{ marginTop: '1rem' }} onSubmit={handleSubmit}>
-          <div className="field">
-            <label htmlFor="prod-name">Nombre</label>
-            <input
-              id="prod-name"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              minLength={2}
-              maxLength={120}
-            />
-          </div>
-
-          <div className="field">
-            <label htmlFor="prod-desc">Descripción</label>
-            <textarea
-              id="prod-desc"
-              rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              required
-              maxLength={1000}
-            />
-          </div>
-
-          <div className="field">
-            <label htmlFor="prod-price">Precio (USD)</label>
-            <input
-              id="prod-price"
-              type="number"
-              step="0.01"
-              min="0.01"
-              placeholder="15.00"
-              value={priceUsd}
-              onChange={(e) => setPriceUsd(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="field">
-            <label htmlFor="prod-image">
-              Imagen (JPG, PNG o WebP, máx. 5 MB){editingId !== null && ' — opcional al editar'}
-            </label>
-            <input
-              ref={fileInputRef}
-              id="prod-image"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => setImageFile(e.target.files?.[0] ?? null)}
-              required={editingId === null}
-            />
-          </div>
-
-          {error && <div className="error">{error}</div>}
-
-          <div>
-            <button type="submit" className="btn" disabled={submitting}>
-              {submitting
-                ? 'Guardando...'
-                : editingId === null
-                  ? 'Crear producto'
-                  : 'Guardar cambios'}
-            </button>
-          </div>
         </form>
       </section>
 
-      <section className="card">
-        <div className="row-between" style={{ marginBottom: '0.75rem' }}>
-          <h2 style={{ margin: 0 }}>
-            Todos los productos (
-            {normalizedSearch ? `${filteredProducts.length} de ${products.length}` : products.length}
-            )
-          </h2>
-        </div>
+      <div className="page-header row-between">
+        <h2 className="page-heading">
+          TODOS LOS PRODUCTOS (
+          {normalizedSearch ? `${filteredProducts.length} DE ${products.length}` : products.length})
+        </h2>
+      </div>
 
+      <section className="sharp-box stack-md">
         {!loading && products.length > 0 && (
-          <div className="search-bar" style={{ marginBottom: '1rem' }}>
-            <input
-              type="search"
-              placeholder="Filtrar productos por nombre..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              aria-label="Filtrar productos por nombre"
-            />
-            {search && (
+          <search>
+            <form
+              className="search-shell search-shell--full"
+              onSubmit={(e) => e.preventDefault()}
+            >
+              <input
+                type="search"
+                name="adminSearch"
+                placeholder="Filtrar productos..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                aria-label="Filtrar productos por nombre"
+                enterKeyHint="search"
+                autoCorrect="off"
+                spellCheck={false}
+              />
+              {search && (
+                <button
+                  type="button"
+                  className="search-btn search-btn--clear"
+                  onClick={() => setSearch('')}
+                  title="Limpiar filtro"
+                  aria-label="Limpiar filtro"
+                >
+                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <line
+                      x1="2.5"
+                      y1="2.5"
+                      x2="13.5"
+                      y2="13.5"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="square"
+                    />
+                    <line
+                      x1="13.5"
+                      y1="2.5"
+                      x2="2.5"
+                      y2="13.5"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="square"
+                    />
+                  </svg>
+                </button>
+              )}
               <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setSearch('')}
+                type="submit"
+                className="search-btn search-btn--submit"
+                title="Filtrar"
+                aria-label="Filtrar"
               >
-                Limpiar
+                <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <circle cx="8.5" cy="8.5" r="5.5" stroke="currentColor" strokeWidth="2" />
+                  <line
+                    x1="12.8"
+                    y1="12.8"
+                    x2="17.5"
+                    y2="17.5"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="square"
+                  />
+                </svg>
               </button>
-            )}
-          </div>
+            </form>
+          </search>
         )}
 
         {loading ? (
-          <p className="muted">Cargando productos...</p>
+          <p className="muted-text">Cargando productos...</p>
         ) : products.length === 0 ? (
-          <p className="muted">Todavía no hay productos cargados.</p>
+          <p className="muted-text">Todavía no hay productos cargados.</p>
         ) : filteredProducts.length === 0 ? (
-          <p className="muted">No se encontraron productos para &ldquo;{search.trim()}&rdquo;.</p>
+          <p className="muted-text">No se encontraron productos para &ldquo;{search.trim()}&rdquo;.</p>
         ) : (
-          <div className="stack">
+          <div>
             {filteredProducts.map((product) => (
-              <article key={product.id} className="product-row">
-                <img className="thumb" src={product.imageUrl} alt={product.name} />
-                <div className="product-row-info">
-                  <div className="row">
-                    <strong>{product.name}</strong>
-                    <span
-                      className={
-                        product.active ? 'badge badge-active' : 'badge badge-archived'
-                      }
-                    >
-                      {product.active ? 'ACTIVO' : 'ARCHIVADO'}
-                    </span>
-                  </div>
-                  <p className="muted" style={{ margin: '0.25rem 0' }}>
-                    {product.description}
-                  </p>
-                  <strong>{formatUsd(product.priceCents)}</strong>
+              <article
+                key={product.id}
+                className={`list-row${product.active ? '' : ' unavailable'}`}
+              >
+                <img
+                  className="thumb thumb--sm"
+                  src={product.imageUrl}
+                  alt={product.name}
+                  width={72}
+                  height={72}
+                  loading="lazy"
+                />
+
+                <div className="list-row-info">
+                  <div className="text-strong">{product.name}</div>
+                  <p className="admin-row-desc">{product.description}</p>
+                  <strong className="admin-row-price">{formatUsd(product.priceCents)}</strong>
                 </div>
 
-                <div className="row">
+                <div className="row-actions admin-row-actions">
                   <button
                     type="button"
-                    className="btn btn-secondary"
+                    className="btn-plain"
                     onClick={() => startEdit(product)}
+                    aria-label={`Editar ${product.name}`}
                   >
                     Editar
                   </button>
                   {product.active ? (
                     <button
                       type="button"
-                      className="btn btn-danger"
+                      className="btn btn--danger"
                       onClick={() => handleArchive(product)}
+                      aria-label={`Archivar ${product.name}`}
                     >
                       Archivar
                     </button>
                   ) : (
                     <button
                       type="button"
-                      className="btn btn-success"
+                      className="btn btn--publish"
                       onClick={() => handlePublish(product)}
+                      aria-label={`Publicar ${product.name}`}
                     >
                       Publicar
                     </button>

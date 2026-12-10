@@ -1,14 +1,14 @@
 import { execFileSync } from 'node:child_process';
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import { PrismaClient } from '@prisma/client';
-import { TEST_DATABASE_URL, TEST_UPLOADS_DIR } from '../vitest.config.js';
+import { clearBucket } from '../src/lib/storage.js';
+import { TEST_DATABASE_URL, TEST_S3_BUCKET } from '../vitest.config.js';
 
 /**
  * Se ejecuta una sola vez antes de toda la suite:
  * 1. Crea la base `ecommerce_test` si todavía no existe en PostgreSQL.
  * 2. Aplica las migraciones de Prisma sobre esa base de prueba.
- * 3. Al terminar todos los tests, borra la carpeta temporal de uploads.
+ * 3. Prepara y limpia el bucket aislado `products-test` en MinIO antes y después de correr los tests.
  */
 export default async function globalSetup() {
   const testUrl = new URL(TEST_DATABASE_URL);
@@ -43,10 +43,9 @@ export default async function globalSetup() {
     stdio: 'pipe',
   });
 
-  await fs.rm(TEST_UPLOADS_DIR, { recursive: true, force: true });
-  await fs.mkdir(TEST_UPLOADS_DIR, { recursive: true });
+  await clearBucket(TEST_S3_BUCKET);
 
   return async () => {
-    await fs.rm(TEST_UPLOADS_DIR, { recursive: true, force: true });
+    await clearBucket(TEST_S3_BUCKET);
   };
 }

@@ -4,12 +4,7 @@ import { api, formatUsd, PaginatedProducts } from '../api';
 
 const PAGE_SIZE_OPTIONS = [12, 24, 48] as const;
 
-interface CatalogPageProps {
-  canShop: boolean;
-  onCartChange: (totalItems: number) => void;
-}
-
-export function CatalogPage({ canShop, onCartChange }: CatalogPageProps) {
+export function CatalogPage() {
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -17,8 +12,6 @@ export function CatalogPage({ canShop, onCartChange }: CatalogPageProps) {
   const [data, setData] = useState<PaginatedProducts | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [addingId, setAddingId] = useState<number | null>(null);
-  const [addedId, setAddedId] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -56,89 +49,97 @@ export function CatalogPage({ canShop, onCartChange }: CatalogPageProps) {
     setPage(1);
   }
 
-  async function handleAddToCart(productId: number) {
-    setAddingId(productId);
-    setError('');
-
-    try {
-      const cart = await api.addToCart(productId, 1);
-      onCartChange(cart.totalItems);
-      setAddedId(productId);
-      setTimeout(() => {
-        setAddedId((current) => (current === productId ? null : current));
-      }, 1500);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo agregar al carrito');
-    } finally {
-      setAddingId(null);
-    }
+  function goToPage(nextPage: number) {
+    setPage(nextPage);
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
   }
 
   const items = data?.items ?? [];
   const totalPages = data?.totalPages ?? 0;
 
   return (
-    <div className="stack">
-      <section className="card">
-        <div className="row-between" style={{ marginBottom: '0.75rem' }}>
-          <h2 style={{ margin: 0 }}>Catálogo de Productos</h2>
-          <div className="row">
-            {data && (
-              <span className="muted">
-                {data.total} {data.total === 1 ? 'producto' : 'productos'}
-              </span>
-            )}
-            <label className="row" style={{ fontSize: '0.9rem' }}>
-              <span className="muted">Mostrar</span>
-              <select
-                className="select"
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setPage(1);
-                }}
-                aria-label="Productos por página"
-              >
-                {PAGE_SIZE_OPTIONS.map((size) => (
-                  <option key={size} value={size}>
-                    {size} por página
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </div>
+    <div className="page-container page-container--catalog">
+      <h1 className="sr-only">Catálogo de productos</h1>
 
-        <form className="search-bar" onSubmit={handleSearchSubmit}>
+      <search className="catalog-search-wrap">
+        <form className="search-shell" onSubmit={handleSearchSubmit}>
           <input
             type="search"
-            placeholder="Buscar productos por nombre..."
+            name="search"
+            placeholder="Buscar productos..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             aria-label="Buscar productos por nombre"
+            enterKeyHint="search"
+            autoCorrect="off"
+            spellCheck={false}
           />
-          <button type="submit" className="btn">
-            Buscar
-          </button>
-          {(appliedSearch || searchInput) && (
-            <button type="button" className="btn btn-secondary" onClick={handleClearSearch}>
-              Limpiar
+          {(searchInput || appliedSearch) && (
+            <button
+              type="button"
+              className="search-btn search-btn--clear"
+              onClick={handleClearSearch}
+              title="Limpiar búsqueda"
+              aria-label="Limpiar búsqueda"
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <line
+                  x1="2.5"
+                  y1="2.5"
+                  x2="13.5"
+                  y2="13.5"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="square"
+                />
+                <line
+                  x1="13.5"
+                  y1="2.5"
+                  x2="2.5"
+                  y2="13.5"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="square"
+                />
+              </svg>
             </button>
           )}
+          <button
+            type="submit"
+            className="search-btn search-btn--submit"
+            title="Buscar"
+            aria-label="Buscar"
+          >
+            <svg width="19" height="19" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="8.5" cy="8.5" r="5.5" stroke="currentColor" strokeWidth="2" />
+              <line
+                x1="12.8"
+                y1="12.8"
+                x2="17.5"
+                y2="17.5"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="square"
+              />
+            </svg>
+          </button>
         </form>
-      </section>
+      </search>
 
-      {error && <div className="error">{error}</div>}
+      {error && (
+        <div className="alert-red" role="alert" style={{ marginBottom: 18 }}>
+          {error}
+        </div>
+      )}
 
       {loading ? (
-        <div className="card">
-          <p className="muted" style={{ margin: 0 }}>
-            Cargando productos...
-          </p>
+        <div className="sharp-box">
+          <p className="muted-text">Cargando productos...</p>
         </div>
-      ) : items.length === 0 ? (
-        <div className="card">
-          <p className="muted" style={{ margin: 0 }}>
+      ) : error && !data ? null : items.length === 0 ? (
+        <div className="sharp-box">
+          <p className="muted-text">
             {appliedSearch
               ? `No se encontraron productos para "${appliedSearch}".`
               : 'Todavía no hay productos disponibles en el catálogo.'}
@@ -147,67 +148,77 @@ export function CatalogPage({ canShop, onCartChange }: CatalogPageProps) {
       ) : (
         <>
           <div className="product-grid">
-            {items.map((product) => (
-              <article key={product.id} className="product-card">
-                <Link to={`/products/${product.id}`} className="product-card-media">
-                  <img className="product-card-img" src={product.imageUrl} alt={product.name} />
-                </Link>
-
-                <div className="product-card-body">
-                  <Link to={`/products/${product.id}`} className="product-card-title">
-                    {product.name}
-                  </Link>
-                  <p className="product-card-desc muted">{product.description}</p>
-                  <div className="product-card-footer">
-                    <strong>{formatUsd(product.priceCents)}</strong>
-                    <div className="row">
-                      <Link to={`/products/${product.id}`} className="btn btn-secondary btn-sm">
-                        Ver detalle
-                      </Link>
-                      {canShop && (
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          disabled={addingId === product.id}
-                          onClick={() => handleAddToCart(product.id)}
-                        >
-                          {addingId === product.id
-                            ? 'Agregando...'
-                            : addedId === product.id
-                              ? 'Agregado ✓'
-                              : 'Agregar'}
-                        </button>
-                      )}
-                    </div>
-                  </div>
+            {items.map((product, index) => (
+              <Link
+                key={product.id}
+                to={`/products/${product.id}`}
+                className="product-card"
+                title={`${product.name} — ${formatUsd(product.priceCents)}`}
+              >
+                <div className="product-card-media">
+                  <img
+                    className="product-card-img"
+                    src={product.imageUrl}
+                    alt={product.name}
+                    width={400}
+                    height={300}
+                    loading={index >= 4 ? 'lazy' : undefined}
+                    {...(index < 2 ? ({ fetchpriority: 'high' } as Record<string, string>) : {})}
+                  />
                 </div>
-              </article>
+                <div className="product-card-footer">
+                  <div className="product-card-name">{product.name}</div>
+                  <div className="product-card-price">{formatUsd(product.priceCents)}</div>
+                </div>
+              </Link>
             ))}
           </div>
 
-          {totalPages > 1 && (
-            <nav className="pagination" aria-label="Paginación del catálogo">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-              >
-                Anterior
-              </button>
-              <span className="muted">
-                Página {page} de {totalPages}
-              </span>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Siguiente
-              </button>
-            </nav>
-          )}
+          <div className="catalog-footer-bar">
+            <span className="muted-sm">
+              {data!.total} {data!.total === 1 ? 'producto' : 'productos'}
+            </span>
+
+            {totalPages > 1 && (
+              <nav className="catalog-pagination" aria-label="Paginación del catálogo">
+                <button
+                  type="button"
+                  className="btn-plain"
+                  disabled={page <= 1}
+                  onClick={() => goToPage(Math.max(1, page - 1))}
+                >
+                  ← Anterior
+                </button>
+                <span className="muted-sm">
+                  Página {page} de {totalPages}
+                </span>
+                <button
+                  type="button"
+                  className="btn-plain"
+                  disabled={page >= totalPages}
+                  onClick={() => goToPage(page + 1)}
+                >
+                  Siguiente →
+                </button>
+              </nav>
+            )}
+
+            <select
+              className="sharp-select catalog-page-size"
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setPage(1);
+              }}
+              aria-label="Productos por página"
+            >
+              {PAGE_SIZE_OPTIONS.map((size) => (
+                <option key={size} value={size}>
+                  {size} por página
+                </option>
+              ))}
+            </select>
+          </div>
         </>
       )}
     </div>

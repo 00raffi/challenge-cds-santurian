@@ -81,51 +81,64 @@ export function CheckoutSuccessPage({ onCartChange }: CheckoutSuccessPageProps) 
   }
 
   return (
-    <div className="card stack">
+    <div className="page-container">
       {checking ? (
         <>
-          <h2 style={{ margin: 0 }}>Confirmando tu pago...</h2>
-          <p className="muted" style={{ margin: 0 }}>
-            Estamos esperando la confirmación de Stripe para registrar tu orden.
-          </p>
+          <div className="page-header row-between">
+            <h1 className="page-heading">CONFIRMANDO PAGO</h1>
+          </div>
+          <section className="sharp-box stack-md">
+            <p className="checkout-body">
+              Estamos esperando la confirmación de Stripe para registrar tu orden.
+            </p>
+          </section>
         </>
       ) : order ? (
         <>
-          <div className="success">
-            ¡Pago confirmado! Tu orden #{order.id} ya quedó registrada.
+          <div className="page-header row-between">
+            <h1 className="page-heading">PAGO CONFIRMADO</h1>
           </div>
-          <p style={{ margin: 0 }}>
-            Total abonado: <strong>{formatUsd(order.totalCents)}</strong> ({order.totalItems}{' '}
-            {order.totalItems === 1 ? 'unidad' : 'unidades'}).
-          </p>
-          <div className="row">
-            <Link to={`/orders/${order.id}`} className="btn">
-              Ver detalle de la orden
-            </Link>
-            <Link to="/orders" className="btn btn-secondary">
-              Ver mis órdenes
-            </Link>
-            <Link to="/" className="btn btn-secondary">
-              Seguir comprando
-            </Link>
-          </div>
+          <section className="sharp-box stack-md">
+            <div>
+              <p className="checkout-lead">
+                Tu orden <strong>#{order.id}</strong> ya quedó registrada.
+              </p>
+              <p className="muted-text">
+                Total abonado: <strong>{formatUsd(order.totalCents)}</strong> ({order.totalItems}{' '}
+                {order.totalItems === 1 ? 'unidad' : 'unidades'}).
+              </p>
+            </div>
+
+            <div className="row-between">
+              <Link to="/" className="btn-plain">
+                ← Seguir comprando
+              </Link>
+              <Link to={`/orders/${order.id}`} className="btn btn--primary">
+                Ver detalle de la orden
+              </Link>
+            </div>
+          </section>
         </>
       ) : (
         <>
-          <h2 style={{ margin: 0 }}>Pago recibido</h2>
-          <p className="muted" style={{ margin: 0 }}>
-            Todavía no recibimos la confirmación del webhook de Stripe. Cuando se procese el pago,
-            vas a ver tu orden en <strong>Mis órdenes</strong> y tu carrito se vaciará
-            automáticamente.
-          </p>
-          <div className="row">
-            <Link to="/orders" className="btn">
-              Ir a mis órdenes
-            </Link>
-            <Link to="/cart" className="btn btn-secondary">
-              Volver al carrito
-            </Link>
+          <div className="page-header row-between">
+            <h1 className="page-heading">PAGO EN PROCESO</h1>
           </div>
+          <section className="sharp-box stack-md">
+            <p className="checkout-body">
+              Todavía no recibimos la confirmación del webhook de Stripe. Cuando se procese el
+              pago, vas a ver tu orden en <strong>Mis órdenes</strong> y tu carrito se vaciará
+              automáticamente.
+            </p>
+            <div className="row-between">
+              <Link to="/cart" className="btn-plain">
+                ← Volver al carrito
+              </Link>
+              <Link to="/orders" className="btn btn--primary">
+                Ir a mis órdenes
+              </Link>
+            </div>
+          </section>
         </>
       )}
     </div>

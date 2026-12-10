@@ -96,7 +96,7 @@ describe('Etapa 4 — Carrito en BD (/api/cart)', () => {
     expect(add1Again.body.items[0]).toMatchObject({
       productId: p1.id,
       name: 'Café Térmico',
-      imageUrl: '/uploads/cart-test.png',
+      imageUrl: 'http://localhost:9000/products-test/cart-test.png',
       unitPriceCents: 1500,
       quantity: 3,
       subtotalCents: 4500,

@@ -5,10 +5,9 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    // Reenvía /api y /uploads al backend local para trabajar bajo el mismo origen en desarrollo
+    // Reenvía /api al backend local para trabajar bajo el mismo origen en desarrollo
     proxy: {
       '/api': 'http://localhost:4000',
-      '/uploads': 'http://localhost:4000',
     },
   },
 });
